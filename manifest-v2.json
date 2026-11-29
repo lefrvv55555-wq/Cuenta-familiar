@@ -1,0 +1,26 @@
+{
+  "name": "Estado de Cuenta y Comunicación Familiar",
+  "short_name": "Cuenta Familiar",
+  "description": "Estado de Cuenta y Comunicación Familiar — Control colaborativo en red",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#122644",
+  "theme_color": "#1B365D",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%231B365D'/%3E%3Crect x='24' y='44' width='144' height='104' rx='14' fill='%23FFFFFF' fill-opacity='0.14' stroke='%23FFFFFF' stroke-width='6'/%3E%3Ctext x='96' y='118' font-family='Arial,sans-serif' font-size='76' font-weight='bold' fill='%234ADE80' text-anchor='middle'%3E%24%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%231B365D'/%3E%3Crect x='64' y='116' width='384' height='280' rx='36' fill='%23FFFFFF' fill-opacity='0.14' stroke='%23FFFFFF' stroke-width='14'/%3E%3Ctext x='256' y='312' font-family='Arial,sans-serif' font-size='208' font-weight='bold' fill='%234ADE80' text-anchor='middle'%3E%24%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

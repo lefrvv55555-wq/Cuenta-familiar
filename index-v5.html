@@ -1,0 +1,3019 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1B365D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<title>Estado de Cuenta y Comunicación Familiar</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --navy: #1B365D;
+    --navy-dark: #122644;
+    --navy-soft: #EEF3F9;
+    --slate: #475569;
+    --slate-light: #64748B;
+    --border: #CBD5E1;
+    --border-light: #E2E8F0;
+    --bg: #F1F5F9;
+    --surface: #FFFFFF;
+    --green: #15803D;
+    --green-bg: #ECFDF5;
+    --green-border: #A7F3D0;
+    --red: #B91C1C;
+    --red-bg: #FEF2F2;
+    --amber: #B45309;
+    --amber-bg: #FFFBEB;
+    --blue: #1D4ED8;
+    --blue-bg: #EFF6FF;
+    --text: #0F172A;
+    --radius: 9px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.42;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  .hidden { display: none !important; }
+
+  /* ==================== PANTALLAS DE ACCESO / RECESO ==================== */
+  .auth-shell {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 14px;
+    background: linear-gradient(150deg, var(--navy-dark) 0%, var(--navy) 60%, #244677 100%);
+  }
+  .auth-card {
+    background: var(--surface);
+    width: 100%;
+    max-width: 420px;
+    border-radius: 14px;
+    padding: 26px 24px;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.32);
+  }
+  .auth-logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--navy);
+    color: #4ADE80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 12px;
+  }
+  .auth-title { font-size: 20px; font-weight: 800; color: var(--navy); }
+  .auth-sub { font-size: 13px; color: var(--slate); margin-top: 4px; margin-bottom: 18px; }
+  .auth-alert {
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    margin-bottom: 14px;
+    background: var(--red-bg);
+    color: var(--red);
+    border: 1px solid #FECACA;
+  }
+  .auth-alert.info { background: var(--blue-bg); color: var(--blue); border-color: #BFDBFE; }
+  .auth-alert.ok { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+
+  /* ==================== BARRA SUPERIOR ==================== */
+  .topbar {
+    background: var(--navy-dark);
+    color: #fff;
+    padding: 10px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+  }
+  .topbar-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .user-chip {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .role-pill {
+    background: #16A34A;
+    color: #fff;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .net-chip {
+    font-size: 11px;
+    color: #CBD5E1;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .net-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; display: inline-block; }
+  .net-dot.off { background: #F59E0B; }
+
+  .toolbar-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: #16A34A; color: #fff; }
+  .btn-primary:hover { background: #15803D; }
+  .btn-navy { background: var(--navy); color: #fff; }
+  .btn-navy:hover { background: #244677; }
+  .btn-ghost { background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.22); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.18); }
+  .btn-light { background: #fff; color: var(--text); border-color: var(--border); }
+  .btn-light:hover { background: #F8FAFC; }
+  .btn-amber { background: var(--amber-bg); color: var(--amber); border-color: #FDE68A; }
+  .btn-danger { background: var(--red-bg); color: var(--red); border-color: #FECACA; }
+  .btn-danger:hover { background: #FEE2E2; }
+  .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+  .btn-full { width: 100%; padding: 10px 14px; font-size: 14px; }
+
+  /* ==================== PESTAÑAS ==================== */
+  .tabs-wrap {
+    max-width: 1080px;
+    margin: 14px auto 0;
+    padding: 0 12px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: #E2E8F0;
+    color: var(--slate);
+    border: none;
+    border-radius: 8px 8px 0 0;
+    padding: 9px 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--navy);
+    box-shadow: 0 -2px 6px rgba(15,23,42,0.06);
+  }
+  .tab-count {
+    background: var(--navy-soft);
+    color: var(--navy);
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .tab-count.alert { background: #FEF3C7; color: var(--amber); }
+
+  /* ==================== HOJA PRINCIPAL ==================== */
+  .sheet {
+    max-width: 1080px;
+    margin: 0 auto 30px;
+    background: var(--surface);
+    border-radius: 0 10px 10px 10px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+    padding: 20px 22px 24px;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Encabezado */
+  .doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    border-bottom: 2.5px solid var(--navy);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .doc-title { font-size: 19px; font-weight: 800; color: var(--navy); }
+  .doc-subtitle { font-size: 12px; color: var(--slate); margin-top: 2px; }
+  .doc-meta { text-align: right; font-size: 11.5px; color: var(--slate-light); }
+  .doc-meta strong { color: var(--navy); }
+
+  /* Selector 3 niveles globales */
+  .level-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--navy-soft);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    margin-bottom: 12px;
+  }
+  .level-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .level-pill {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--slate);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .level-pill.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+  .level-desc { font-size: 11.5px; color: var(--slate); }
+
+  /* Tarjetas KPI */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .kpi-card {
+    border: 1px solid var(--border-light);
+    border-top: 3px solid var(--navy);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    background: #FAFBFD;
+  }
+  .kpi-card.kpi-in { border-top-color: var(--green); }
+  .kpi-card.kpi-out { border-top-color: var(--slate); }
+  .kpi-card.kpi-ric { border-top-color: var(--navy); }
+  .kpi-card.kpi-lea { border-top-color: #16A34A; }
+  .kpi-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--slate-light); }
+  .kpi-val { font-size: 18px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi-in .kpi-val { color: var(--green); }
+  .kpi-out .kpi-val { color: var(--slate); }
+  .kpi-ric .kpi-val { color: var(--navy); }
+  .kpi-lea .kpi-val { color: var(--green); }
+  .kpi-sub { font-size: 10.5px; color: var(--slate-light); margin-top: 1px; }
+
+  /* Barra proporcional */
+  .prop-box {
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    background: var(--navy-soft);
+    margin-bottom: 12px;
+  }
+  .prop-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .prop-total-label { font-size: 12px; font-weight: 700; color: var(--navy); }
+  .prop-total-val { font-size: 16.5px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .prop-bar { width: 100%; height: 10px; background: #CBD5E1; border-radius: 999px; overflow: hidden; display: flex; }
+  .prop-seg-ric { background: var(--navy); height: 100%; transition: width 0.25s; }
+  .prop-seg-lea { background: #16A34A; height: 100%; transition: width 0.25s; }
+  .prop-legend { display: flex; justify-content: space-between; font-size: 11px; color: var(--slate); margin-top: 5px; flex-wrap: wrap; gap: 8px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+
+  /* Banner modo offline / cola */
+  .queue-banner {
+    background: var(--amber-bg);
+    border: 1px solid #FDE68A;
+    color: var(--amber);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Controles y filtros */
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: #F8FAFC;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+  }
+  .controls-left, .controls-right { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .filter-pill {
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--slate);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .filter-pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .input-sm {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 9px;
+    font-size: 12px;
+    background: #fff;
+    color: var(--text);
+  }
+  .bofa-status { font-size: 11.5px; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: #E2E8F0; color: var(--slate); }
+  .bofa-status.ok { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .bofa-status.warn { background: var(--amber-bg); color: var(--amber); border: 1px solid #FDE68A; }
+  .bofa-status.diff { background: var(--red-bg); color: var(--red); border: 1px solid #FECACA; }
+
+  /* Modo simple oculta controles avanzados (igual para todos los usuarios) */
+  body.ui-simple .advanced-only { display: none !important; }
+
+  /* Tabla principal */
+  .table-wrap { overflow-x: auto; }
+  table.ledger {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  table.ledger thead th {
+    background: var(--navy);
+    color: #fff;
+    font-weight: 700;
+    text-align: left;
+    padding: 8px 7px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  table.ledger thead th.num, table.ledger tbody td.num, table.ledger tfoot td.num { text-align: right; }
+  table.ledger thead th.center, table.ledger tbody td.center { text-align: center; }
+  table.ledger tbody td {
+    padding: 6px 7px;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: middle;
+  }
+  table.ledger tbody tr:nth-child(even) { background: #F8FAFC; }
+  table.ledger tbody tr:hover { background: #EEF3F9; }
+  table.ledger tbody tr.verified-row { background: #F0FDF4; }
+  table.ledger tfoot td {
+    background: var(--navy-soft);
+    font-weight: 800;
+    padding: 8px 7px;
+    border-top: 2px solid var(--navy);
+    color: var(--navy);
+  }
+
+  .tag-titular { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+  .tag-ric { background: #E0E7FF; color: var(--navy); }
+  .tag-lea { background: #DCFCE7; color: var(--green); }
+  .amt-in { color: var(--green); font-weight: 700; }
+  .amt-out { color: var(--slate); font-weight: 600; }
+  .amt-bal { color: var(--navy); font-weight: 700; }
+  .sub-meta { font-size: 10.5px; color: var(--slate-light); margin-top: 2px; }
+
+  .sig-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    color: var(--slate);
+  }
+  .sig-badge.base { background: #E0E7FF; color: var(--navy); }
+  .sig-badge.ok { background: var(--green-bg); color: var(--green); }
+  .sig-badge.obs { background: var(--amber-bg); color: var(--amber); }
+
+  .bofa-chk { width: 16px; height: 16px; cursor: pointer; accent-color: var(--green); }
+  .row-actions { display: inline-flex; gap: 4px; flex-wrap: nowrap; }
+  .icon-btn {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 11px;
+    cursor: pointer;
+    color: var(--slate);
+    font-weight: 700;
+  }
+  .icon-btn:hover { background: #F1F5F9; color: var(--navy); }
+  .icon-btn.ok { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+  .icon-btn.del:hover { background: var(--red-bg); color: var(--red); border-color: #FECACA; }
+
+  /* Secciones internas / tarjetas */
+  .section-box {
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    background: #FAFBFD;
+    margin-bottom: 14px;
+  }
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .section-title { font-size: 15px; font-weight: 800; color: var(--navy); }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .proof-card {
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+  }
+  .proof-thumb {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    background: #0F172A;
+    cursor: pointer;
+  }
+  .pdf-thumb {
+    width: 100%;
+    height: 150px;
+    background: var(--navy-soft);
+    color: var(--navy);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    cursor: pointer;
+    gap: 6px;
+  }
+  .proof-body { padding: 9px 10px; font-size: 11.5px; flex: 1; }
+  .proof-actions { display: flex; gap: 5px; padding: 0 10px 9px; }
+
+  .log-list { display: flex; flex-direction: column; gap: 8px; }
+  .log-item {
+    border: 1px solid var(--border-light);
+    border-left: 4px solid var(--navy);
+    border-radius: 6px;
+    padding: 9px 12px;
+    background: #fff;
+    font-size: 12px;
+  }
+  .log-item.type-create { border-left-color: var(--green); }
+  .log-item.type-edit { border-left-color: #2563EB; }
+  .log-item.type-delete { border-left-color: var(--red); }
+  .log-item.type-approve { border-left-color: #0D9488; }
+  .log-item.type-proof { border-left-color: #7C3AED; }
+  .log-item.type-system { border-left-color: #D97706; }
+
+  .empty-state {
+    text-align: center;
+    padding: 26px 14px;
+    color: var(--slate-light);
+    background: #F8FAFC;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    font-size: 13px;
+  }
+
+  /* Formularios y Modales */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 11.5px; font-weight: 700; color: var(--slate); }
+  .form-group input, .form-group select, .form-group textarea {
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    background: #fff;
+  }
+  .details-toggle {
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 9px 11px;
+    background: #F8FAFC;
+    margin-top: 4px;
+  }
+  .details-toggle summary {
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 120;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    max-width: 660px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 22px 55px rgba(15, 23, 42, 0.35);
+    padding: 18px 20px;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-light);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .modal-title { font-size: 16px; font-weight: 800; color: var(--navy); }
+  .modal-close { background: #F1F5F9; border: none; width: 28px; height: 28px; border-radius: 6px; font-size: 17px; cursor: pointer; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-light); flex-wrap: wrap; }
+
+  .lightbox-img { max-width: 100%; max-height: 68vh; display: block; margin: 0 auto 10px; border-radius: 6px; border: 1px solid var(--border-light); }
+
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: var(--navy-dark);
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(15,23,42,0.28);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 250;
+    max-width: 90vw;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .doc-footer { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-light); font-size: 11px; color: var(--slate-light); }
+
+  @media (max-width: 740px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .sheet { padding: 14px 12px 18px; border-radius: 8px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .doc-meta { text-align: left; }
+  }
+</style>
+</head>
+<body class="ui-simple">
+
+<!-- ==================== 1. PANTALLA DE LOGIN / CONEXIÓN ==================== -->
+<section id="viewAuth" class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-logo">$</div>
+    <h1 class="auth-title">Estado de Cuenta y Comunicación Familiar</h1>
+    <p class="auth-sub">Acceso privado protegido. Inicia sesión con tu usuario y contraseña.</p>
+
+    <div id="authMsg" class="auth-alert hidden"></div>
+
+    <!-- Configuración inicial de conexión (solo aparece si aún no está configurada) -->
+    <div id="configPanel" class="hidden">
+      <div class="auth-alert info">
+        <strong>Paso único de conexión:</strong> Pega el <em>Project URL</em> y la llave pública <em>anon/publishable</em> de tu proyecto Supabase (o tu URL puente de Google).
+      </div>
+      <div class="form-group">
+        <label for="cfgProvider">Motor en la nube</label>
+        <select id="cfgProvider">
+          <option value="supabase">Supabase (Recomendado)</option>
+          <option value="google">Google Apps Script (Modo Migración Google)</option>
+        </select>
+      </div>
+      <div id="cfgSupabaseFields">
+        <div class="form-group">
+          <label for="cfgSbUrl">Supabase Project URL</label>
+          <input type="url" id="cfgSbUrl" placeholder="https://xxxxxxxxxxxx.supabase.co">
+        </div>
+        <div class="form-group">
+          <label for="cfgSbKey">Supabase Anon / Publishable Key</label>
+          <input type="text" id="cfgSbKey" placeholder="eyJhbGciOi... o sb_publishable_...">
+        </div>
+      </div>
+      <div id="cfgGoogleFields" class="hidden">
+        <div class="form-group">
+          <label for="cfgGoogleUrl">Google Apps Script Web App URL</label>
+          <input type="url" id="cfgGoogleUrl" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+      </div>
+      <button class="btn btn-navy btn-full" id="btnSaveConfig">Guardar conexión</button>
+      <div style="text-align:center;margin-top:10px">
+        <button class="btn btn-light btn-sm" id="btnCancelConfig">Volver al inicio de sesión</button>
+      </div>
+    </div>
+
+    <!-- Formulario de inicio de sesión -->
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="loginEmail">Correo electrónico</label>
+        <input type="email" id="loginEmail" autocomplete="username" placeholder="tu@correo.com" required>
+      </div>
+      <div class="form-group">
+        <label for="loginPassword">Contraseña</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn-navy btn-full" id="btnLoginSubmit">Iniciar sesión</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-light btn-sm" id="btnForgotPwd">Recuperar clave</button>
+        <button type="button" class="btn btn-light btn-sm" id="btnOpenConfig">⚙ Conexión</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ==================== 2. PANTALLA DE MODO RECESO ==================== -->
+<section id="viewRecess" class="auth-shell hidden">
+  <div class="auth-card" style="text-align:center">
+    <div class="auth-logo" style="margin:0 auto 12px;background:#334155;color:#F8FAFC">⏸</div>
+    <h1 class="auth-title">Acceso en período de receso</h1>
+    <p class="auth-sub" id="recessMessage" style="margin-top:10px;font-size:14px">
+      El acceso temporalmente está en pausa hasta la próxima jornada de actualización de cuentas.
+    </p>
+    <p style="font-size:12px;color:var(--slate-light);margin-bottom:18px" id="recessUserInfo"></p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-navy btn-full" id="btnRecessRefresh">🔄 Verificar si ya está habilitado</button>
+      <button class="btn btn-light btn-full" id="btnRecessLogout">Cerrar sesión</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. APLICACIÓN PRINCIPAL (SOLO USUARIOS ACTIVOS / ADMIN) ==================== -->
+<div id="viewApp" class="hidden">
+
+  <!-- BARRA SUPERIOR -->
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <span class="user-chip">
+          <span id="hdrUserName">Usuario</span>
+          <span id="hdrAdminBadge" class="role-pill hidden">Admin</span>
+        </span>
+        <span class="net-chip" id="netStatusChip">
+          <span class="net-dot" id="netDot"></span>
+          <span id="netStatusText">En línea</span>
+        </span>
+      </div>
+
+      <div class="toolbar-actions">
+        <button class="btn btn-primary" id="btnSyncNow" title="Traer cambios de los demás y subir cola pendiente">🔄 Actualizar en red</button>
+        <button class="btn btn-navy" id="btnAddMov">+ Movimiento</button>
+        <button class="btn btn-ghost" id="btnOpenPdfModal">📄 PDF</button>
+        <button class="btn btn-ghost" id="btnToggleUiMode">Vista: Simple</button>
+        <button class="btn btn-ghost advanced-only" id="btnOpenOrders">🛒 Compras</button>
+        <button class="btn btn-ghost advanced-only" id="btnOpenBofaCsv">🏦 Cruce BofA</button>
+        <button class="btn btn-ghost advanced-only" id="btnOpenBackup">💾 Respaldo / Google</button>
+        <button class="btn btn-ghost" id="btnLogout">Salir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PESTAÑAS (SIMÉTRICAS PARA TODOS + PANEL ADMIN SOLO PARA ADMIN) -->
+  <div class="tabs-wrap">
+    <button class="tab-btn active" data-tab="global">📑 Estado Global <span class="tab-count" id="tabCountGlobal">0</span></button>
+    <button class="tab-btn" data-tab="personal">👤 Mi Perfil <span class="tab-count alert" id="tabCountPending">0</span></button>
+    <button class="tab-btn" data-tab="proofs">🖼️ Capturas <span class="tab-count" id="tabCountProofs">0</span></button>
+    <button class="tab-btn advanced-only" data-tab="log">🕒 Historial <span class="tab-count" id="tabCountLog">0</span></button>
+    <button class="tab-btn hidden" id="tabBtnAdmin" data-tab="admin">🛡 Administración</button>
+  </div>
+
+  <main class="sheet">
+
+    <!-- BANNER COLA OFFLINE -->
+    <div id="offlineQueueBanner" class="queue-banner hidden">
+      <span id="offlineQueueText">Tienes cambios guardados sin conexión pendientes de sincronizar.</span>
+      <button class="btn btn-navy btn-sm" id="btnFlushQueue">Sincronizar ahora</button>
+    </div>
+
+    <!-- ==================== PESTAÑA 1: ESTADO GLOBAL ==================== -->
+    <div class="tab-panel active" id="panel-global">
+      <header class="doc-header">
+        <div>
+          <h1 class="doc-title">Estado de Cuenta y Comunicación Familiar</h1>
+          <div class="doc-subtitle">Resumen de movimientos — Cuenta Leandro Finol</div>
+        </div>
+        <div class="doc-meta">
+          <div>Última red: <strong id="metaLastSync">—</strong></div>
+          <div>Verificados BofA: <strong id="metaBofaCount">0 / 0</strong></div>
+        </div>
+      </header>
+
+      <!-- SELECTOR DE LOS 3 NIVELES GLOBALES -->
+      <section class="level-bar">
+        <div class="level-pills">
+          <button class="level-pill active" data-level="quorum">✓ Global Quórum (Oficial)</button>
+          <button class="level-pill" data-level="rapido">⚡ Global Rápido (Sin autorización)</button>
+          <button class="level-pill" data-level="unanimidad">🔒 Global Unanimidad (4/4)</button>
+        </div>
+        <div class="level-desc" id="levelDescText">Incluye corte base + movimientos aprobados por Papá y el titular involucrado.</div>
+      </section>
+
+      <!-- 4 TARJETAS KPI -->
+      <section class="kpi-grid">
+        <div class="kpi-card kpi-in">
+          <div class="kpi-label">Total Ingresos</div>
+          <div class="kpi-val" id="kpiIngresos">$0.00</div>
+          <div class="kpi-sub" id="kpiIngresosSub">0 depósitos</div>
+        </div>
+        <div class="kpi-card kpi-out">
+          <div class="kpi-label">Total Egresos</div>
+          <div class="kpi-val" id="kpiEgresos">-$0.00</div>
+          <div class="kpi-sub" id="kpiEgresosSub">0 salidas</div>
+        </div>
+        <div class="kpi-card kpi-ric">
+          <div class="kpi-label">Saldo Ricardo</div>
+          <div class="kpi-val" id="kpiRicardo">$0.00</div>
+          <div class="kpi-sub" id="kpiRicardoPct">0.0%</div>
+        </div>
+        <div class="kpi-card kpi-lea">
+          <div class="kpi-label">Saldo Leandro</div>
+          <div class="kpi-val" id="kpiLeandro">$0.00</div>
+          <div class="kpi-sub" id="kpiLeandroPct">0.0%</div>
+        </div>
+      </section>
+
+      <!-- BARRA PROPORCIONAL -->
+      <section class="prop-box">
+        <div class="prop-top">
+          <span class="prop-total-label" id="propLevelTitle">SALDO TOTAL — GLOBAL QUÓRUM</span>
+          <span class="prop-total-val" id="kpiSaldoTotal">$0.00 USD</span>
+        </div>
+        <div class="prop-bar">
+          <div class="prop-seg-ric" id="barRic" style="width:50%"></div>
+          <div class="prop-seg-lea" id="barLea" style="width:50%"></div>
+        </div>
+        <div class="prop-legend">
+          <span><span class="dot" style="background:var(--navy)"></span>Ricardo: <strong id="legRic">$0.00</strong></span>
+          <span><span class="dot" style="background:#16A34A"></span>Leandro: <strong id="legLea">$0.00</strong></span>
+        </div>
+      </section>
+
+      <!-- CONTROLES DE FILTRO Y CRUCE BOFA -->
+      <section class="controls-bar">
+        <div class="controls-left">
+          <button class="filter-pill active" data-filter="Todos">Todos</button>
+          <button class="filter-pill" data-filter="Ricardo">Ricardo</button>
+          <button class="filter-pill" data-filter="Leandro">Leandro</button>
+          <input type="text" class="input-sm" id="searchInput" placeholder="Buscar fecha o concepto..." style="width:170px">
+        </div>
+        <div class="controls-right">
+          <label for="bofaSaldoInput" style="font-size:11.5px;font-weight:700;color:var(--slate)">Saldo BofA ($):</label>
+          <input type="number" step="0.01" class="input-sm" id="bofaSaldoInput" placeholder="Ej. 492.44" style="width:100px;font-weight:700">
+          <span class="bofa-status" id="bofaDiffBadge">Sin comparar</span>
+        </div>
+      </section>
+
+      <div class="table-wrap">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th class="center" style="width:42px">BofA</th>
+              <th style="width:82px">Fecha</th>
+              <th style="width:74px">Titular</th>
+              <th>Concepto</th>
+              <th class="num" style="width:84px">Ingreso (+)</th>
+              <th class="num" style="width:84px">Egreso (-)</th>
+              <th class="num" style="width:92px">Saldo Acum.</th>
+              <th class="center" style="width:84px">Firmas</th>
+              <th class="center" style="width:66px">Capturas</th>
+              <th class="center" style="width:96px">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4">TOTALES (<span id="footCount">0</span> movimientos)</td>
+              <td class="num" id="footIn">$0.00</td>
+              <td class="num" id="footOut">-$0.00</td>
+              <td class="num" id="footBal">$0.00</td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <footer class="doc-footer">
+        Nota: Documento abierto para revisión conjunta y verificación contra los movimientos registrados en Bank of America.
+      </footer>
+    </div>
+
+    <!-- ==================== PESTAÑA 2: MI PERFIL PERSONAL ==================== -->
+    <div class="tab-panel" id="panel-personal">
+      <div class="section-box">
+        <div class="section-head">
+          <h2 class="section-title" id="personalGreeting">Mi Espacio Personal</h2>
+          <button class="btn btn-light btn-sm" id="btnOpenChangePwd">🔑 Cambiar mi contraseña</button>
+        </div>
+        <div id="personalBalanceCard" style="font-size:13.5px;color:var(--slate)"></div>
+      </div>
+
+      <!-- BANDEJA DE FIRMAS PENDIENTES -->
+      <div class="section-box">
+        <div class="section-head">
+          <h3 class="section-title">Pendientes por mi confirmación</h3>
+          <span style="font-size:12px;color:var(--slate-light)">Movimientos globales nuevos que aún no has firmado</span>
+        </div>
+        <div id="pendingApprovalsList"></div>
+      </div>
+
+      <!-- BORRADORES PRIVADOS (SOLO VISIBLES POR SU AUTOR) -->
+      <div class="section-box">
+        <div class="section-head">
+          <h3 class="section-title">Mis borradores privados</h3>
+          <button class="btn btn-navy btn-sm" id="btnAddPrivateDraft">+ Nuevo borrador privado</button>
+        </div>
+        <p style="font-size:12px;color:var(--slate-light);margin-bottom:10px">
+          Solo tú puedes ver estos borradores en la base de datos. Cuando quieras compartir uno al Estado Global, pulsa «Publicar».
+        </p>
+        <div id="privateDraftsList"></div>
+      </div>
+
+      <!-- NOTAS PRIVADAS -->
+      <div class="section-box">
+        <div class="section-head">
+          <h3 class="section-title">Mis notas privadas</h3>
+          <button class="btn btn-light btn-sm" id="btnAddNote">+ Nueva nota</button>
+        </div>
+        <div id="personalNotesList"></div>
+      </div>
+    </div>
+
+    <!-- ==================== PESTAÑA 3: CAPTURAS / PDFs ==================== -->
+    <div class="tab-panel" id="panel-proofs">
+      <div class="section-head" style="border-bottom:1px solid var(--border-light);padding-bottom:10px;margin-bottom:14px">
+        <div>
+          <h2 class="section-title">Archivo de Capturas y Facturas PDF</h2>
+          <p style="font-size:12px;color:var(--slate)" id="proofsSummary">Almacenamiento privado en la nube.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <select id="proofQuickMovSelect" class="input-sm" style="max-width:260px"></select>
+          <button class="btn btn-navy btn-sm" id="btnQuickUploadProof">+ Subir archivo</button>
+        </div>
+      </div>
+      <div id="proofsGalleryContainer"></div>
+    </div>
+
+    <!-- ==================== PESTAÑA 4: HISTORIAL INMUTABLE ==================== -->
+    <div class="tab-panel" id="panel-log">
+      <div class="section-head" style="border-bottom:1px solid var(--border-light);padding-bottom:10px;margin-bottom:12px">
+        <div>
+          <h2 class="section-title">Historial Inmutable de Cambios</h2>
+          <p style="font-size:12px;color:var(--slate)">Registro permanente en servidor (nadie puede editar ni borrar entradas).</p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <select id="logFilterType" class="input-sm">
+            <option value="all">Todas las acciones</option>
+            <option value="create">Altas</option>
+            <option value="edit">Ediciones / BofA</option>
+            <option value="delete">Eliminaciones</option>
+            <option value="approve">Firmas</option>
+            <option value="proof">Capturas / PDFs</option>
+            <option value="system">Accesos / Sistema</option>
+          </select>
+          <button class="btn btn-light btn-sm" id="btnExportLogCsv">📊 Exportar Log (.csv)</button>
+        </div>
+      </div>
+      <div id="logListContainer" class="log-list"></div>
+    </div>
+
+    <!-- ==================== PESTAÑA 5: PANEL DE ADMINISTRADOR (IRREVOCABLE) ==================== -->
+    <div class="tab-panel" id="panel-admin">
+      <div class="section-box" style="background:var(--navy-soft);border-color:#BFDBFE">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Control de Períodos de Receso</h2>
+            <p style="font-size:12.5px;color:var(--slate);margin-top:2px">
+              En Modo Receso solo tú (Administrador) puedes acceder. Cuando vayan a actualizar cuentas conjuntas, abre la jornada aquí.
+            </p>
+          </div>
+          <span id="recessGlobalBadge" class="sig-badge">Cargando...</span>
+        </div>
+        <div class="form-group">
+          <label for="adminRecessNote">Mensaje que verán los usuarios en receso</label>
+          <input type="text" id="adminRecessNote" value="Acceso en período de receso. Se habilitará en el próximo corte de cuentas.">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+          <button class="btn btn-amber" id="btnEnableRecess">⏸ Activar Modo Receso (Pausar a todos menos a mí)</button>
+          <button class="btn btn-primary" id="btnDisableRecess">▶ Abrir Jornada de Cuentas (Habilitar a todos)</button>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div class="section-head">
+          <h3 class="section-title">Gestión Individual de Usuarios</h3>
+          <span style="font-size:11.5px;color:var(--slate-light)">Para crear una cuenta nueva: Supabase → Authentication → Users → Add user</span>
+        </div>
+        <div class="table-wrap">
+          <table class="ledger">
+            <thead>
+              <tr>
+                <th>Nombre visible</th>
+                <th>Clave interna</th>
+                <th>Correo</th>
+                <th>Rol</th>
+                <th>Estado</th>
+                <th class="center">Control de acceso</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- INPUTS OCULTOS -->
+<input type="file" id="hiddenProofInput" accept="image/*,.pdf,application/pdf" multiple style="display:none">
+<input type="file" id="hiddenBofaCsvInput" accept=".csv,.txt" style="display:none">
+
+<!-- MODAL 1: AGREGAR / EDITAR MOVIMIENTO -->
+<div class="modal-backdrop" id="modalMov">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modalMovTitle">Nuevo Movimiento</h3>
+      <button class="modal-close" data-close="modalMov">&times;</button>
+    </div>
+    <form id="movForm">
+      <input type="hidden" id="movId">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="movFecha">Fecha</label>
+          <input type="date" id="movFecha" required>
+        </div>
+        <div class="form-group">
+          <label for="movTitular">Titular</label>
+          <select id="movTitular" required>
+            <option value="Ricardo">Ricardo</option>
+            <option value="Leandro">Leandro</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label for="movConcepto">Concepto</label>
+          <input type="text" id="movConcepto" placeholder="Ej. Depósito Zelle, Cambio a Bs..." required>
+        </div>
+        <div class="form-group">
+          <label for="movTipo">Tipo</label>
+          <select id="movTipo">
+            <option value="ingreso">Ingreso (+)</option>
+            <option value="egreso">Egreso (-)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="movMonto">Monto USD ($)</label>
+          <input type="number" id="movMonto" step="0.01" min="0.01" placeholder="0.00" required>
+        </div>
+        <div class="form-group">
+          <label for="movCategoria">Categoría</label>
+          <select id="movCategoria">
+            <option value="ingreso_laboral">Ingreso laboral</option>
+            <option value="regalo">Regalo / Aporte</option>
+            <option value="cambio_bs">Cambio a Bs</option>
+            <option value="compra_compartida">Compra compartida</option>
+            <option value="envio">Envío</option>
+            <option value="reembolso">Reembolso</option>
+            <option value="comision">Comisión / Impuesto</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="movVisibility">Destino</label>
+          <select id="movVisibility">
+            <option value="global">Publicar en Estado Global</option>
+            <option value="privado">Guardar como borrador privado</option>
+          </select>
+        </div>
+      </div>
+
+      <details class="details-toggle" id="bsDetailsBox">
+        <summary>+ Detalle opcional de cambio a Bolívares (Bs, tasa, banco, referencia)</summary>
+        <div class="form-grid" style="margin-top:10px">
+          <div class="form-group">
+            <label for="movMontoBs">Monto en Bs</label>
+            <input type="number" id="movMontoBs" step="0.01" placeholder="Ej. 2500.00">
+          </div>
+          <div class="form-group">
+            <label for="movTasaBs">Tasa aplicada (Bs/$)</label>
+            <input type="number" id="movTasaBs" step="0.0001" placeholder="Ej. 50.00">
+          </div>
+          <div class="form-group">
+            <label for="movBancoBs">Banco destino</label>
+            <input type="text" id="movBancoBs" placeholder="Ej. Bancamiga / Bancaribe">
+          </div>
+          <div class="form-group">
+            <label for="movRefBs">N° Referencia</label>
+            <input type="text" id="movRefBs" placeholder="Últimos dígitos o ref.">
+          </div>
+        </div>
+      </details>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-close="modalMov">Cancelar</button>
+        <button type="submit" class="btn btn-navy">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 2: CAPTURAS / PDF DE UN MOVIMIENTO -->
+<div class="modal-backdrop" id="modalProofs">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modalProofsTitle">Comprobantes</h3>
+      <button class="modal-close" data-close="modalProofs">&times;</button>
+    </div>
+    <div id="modalProofsSubtitle" style="font-size:12px;color:var(--slate);margin-bottom:10px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <input type="text" id="proofNoteInput" class="input-sm" style="flex:1" placeholder="Nota opcional (ej. Factura Amazon / Ref. Pago Móvil)">
+      <button class="btn btn-navy btn-sm" id="btnUploadForMov">📎 Adjuntar imagen o PDF</button>
+    </div>
+    <div id="modalProofsList" class="gallery-grid"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-light" data-close="modalProofs">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 3: VISOR DE COMPROBANTE -->
+<div class="modal-backdrop" id="modalLightbox">
+  <div class="modal" style="max-width:780px">
+    <div class="modal-header">
+      <h3 class="modal-title" id="lightboxTitle">Comprobante</h3>
+      <button class="modal-close" data-close="modalLightbox">&times;</button>
+    </div>
+    <img id="lightboxImg" class="lightbox-img" alt="Comprobante">
+    <div id="lightboxCaption" style="font-size:12px;color:var(--slate);text-align:center"></div>
+    <div class="modal-footer">
+      <a id="lightboxDownload" class="btn btn-navy" target="_blank" rel="noopener">⬇ Abrir / Descargar</a>
+      <button type="button" class="btn btn-light" data-close="modalLightbox">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 4: COMPRAS COMPARTIDAS DINÁMICAS (AMAZON Y FUTURAS) -->
+<div class="modal-backdrop" id="modalOrders">
+  <div class="modal" style="max-width:740px">
+    <div class="modal-header">
+      <h3 class="modal-title">Compras Compartidas (Amazon y otras órdenes)</h3>
+      <button class="modal-close" data-close="modalOrders">&times;</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+      <select id="orderSelect" class="input-sm" style="flex:1"></select>
+      <button class="btn btn-navy btn-sm" id="btnToggleNewOrder">+ Nuevo pedido</button>
+    </div>
+
+    <form id="newOrderForm" class="section-box hidden">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="noTitle">Nombre del pedido</label>
+          <input type="text" id="noTitle" placeholder="Ej. Compra Amazon Dic 2026" required>
+        </div>
+        <div class="form-group">
+          <label for="noDate">Fecha</label>
+          <input type="date" id="noDate" required>
+        </div>
+        <div class="form-group">
+          <label for="noAssigned">Asignar neto a</label>
+          <select id="noAssigned"><option value="Ricardo">Ricardo</option><option value="Leandro">Leandro</option></select>
+        </div>
+        <div class="form-group">
+          <label for="noPapa">Monto cubierto por Papá ($)</label>
+          <input type="number" id="noPapa" step="0.01" value="0">
+        </div>
+        <div class="form-group">
+          <label for="noShip">Envío ($)</label>
+          <input type="number" id="noShip" step="0.01" value="0">
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:6px">
+        <button type="button" class="btn btn-light btn-sm" id="btnCancelNewOrder">Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm">Crear pedido</button>
+      </div>
+    </form>
+
+    <div id="orderDetailBox"></div>
+
+    <form id="addOrderItemForm" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+      <input type="date" id="oiDate" class="input-sm" required>
+      <input type="text" id="oiName" class="input-sm" style="flex:1;min-width:150px" placeholder="Nombre del artículo" required>
+      <input type="number" id="oiAmt" class="input-sm" step="0.01" min="0.01" style="width:95px" placeholder="USD $" required>
+      <button type="submit" class="btn btn-navy btn-sm">+ Agregar artículo</button>
+    </form>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-light" data-close="modalOrders">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 5: CONCILIADOR AUTOMÁTICO CSV DE BANK OF AMERICA -->
+<div class="modal-backdrop" id="modalBofaCsv">
+  <div class="modal" style="max-width:740px">
+    <div class="modal-header">
+      <h3 class="modal-title">Conciliador Automático con Extracto Bank of America (.csv)</h3>
+      <button class="modal-close" data-close="modalBofaCsv">&times;</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--slate);margin-bottom:12px">
+      Sube el archivo <code>.csv</code> descargado desde la banca en línea de Bank of America. El sistema empareja montos exactos (±3 días) sin subir el extracto a ningún servidor externo.
+    </p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="btn btn-navy" id="btnPickBofaCsv">📂 Seleccionar CSV de Bank of America</button>
+      <button class="btn btn-primary hidden" id="btnApplyBofaMatches">✓ Marcar coincidencias como verificadas en BofA</button>
+    </div>
+    <div id="bofaMatchResults"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-light" data-close="modalBofaCsv">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 6: EXPORTACIÓN PDF CONFIGURABLE -->
+<div class="modal-backdrop" id="modalPdf">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header">
+      <h3 class="modal-title">Descargar Estado de Cuenta en PDF</h3>
+      <button class="modal-close" data-close="modalPdf">&times;</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--slate);margin-bottom:12px">
+      Genera un archivo PDF real directamente en tu teléfono o PC (funciona sin botón de imprimir).
+    </p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-primary btn-full" id="btnPdfGeneral">📄 PDF General (Nivel global activo — 1 página)</button>
+      <button class="btn btn-navy btn-full" id="btnPdfRicardo">📄 PDF Individual — Solo Ricardo</button>
+      <button class="btn btn-navy btn-full" id="btnPdfLeandro">📄 PDF Individual — Solo Leandro</button>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-light" data-close="modalPdf">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 7: RESPALDO SOBERANO Y MIGRACIÓN A GOOGLE -->
+<div class="modal-backdrop" id="modalBackup">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header">
+      <h3 class="modal-title">Soberanía, Excel y Migración al Ecosistema Google</h3>
+      <button class="modal-close" data-close="modalBackup">&times;</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--slate);margin-bottom:12px">
+      Tus datos siempre te pertenecen. Exporta a Google Sheets/Excel o descarga el paquete completo listo para migrar todo tal cual a Google Sheets + Drive.
+    </p>
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <button class="btn btn-light btn-full" id="btnExportSheetsCsv">📊 Exportar .CSV con fórmulas para Excel / Google Sheets</button>
+      <button class="btn btn-light btn-full" id="btnCopySheetsTsv">📋 Copiar tabla con fórmulas para pegar en Google Sheets</button>
+      <button class="btn btn-navy btn-full" id="btnExportGooglePack">☁ Descargar Paquete de Migración a Google / Respaldo Total (.json)</button>
+      <button class="btn btn-light btn-full" id="btnSwitchBackend">⚙ Cambiar conexión de nube (Supabase ↔ Google Apps Script)</button>
+    </div>
+    <p id="backupProgress" style="font-size:12px;color:var(--navy);margin-top:10px;text-align:center"></p>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-light" data-close="modalBackup">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 8: CAMBIAR CONTRASEÑA -->
+<div class="modal-backdrop" id="modalPwd">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <h3 class="modal-title">Cambiar mi contraseña</h3>
+      <button class="modal-close" data-close="modalPwd">&times;</button>
+    </div>
+    <form id="pwdForm">
+      <div class="form-group">
+        <label for="newPwd1">Nueva contraseña (mínimo 6 caracteres)</label>
+        <input type="password" id="newPwd1" minlength="6" required>
+      </div>
+      <div class="form-group">
+        <label for="newPwd2">Repetir nueva contraseña</label>
+        <input type="password" id="newPwd2" minlength="6" required>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-close="modalPwd">Cancelar</button>
+        <button type="submit" class="btn btn-navy">Actualizar contraseña</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 9: NOTA PRIVADA -->
+<div class="modal-backdrop" id="modalNote">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header">
+      <h3 class="modal-title">Nota Privada</h3>
+      <button class="modal-close" data-close="modalNote">&times;</button>
+    </div>
+    <form id="noteForm">
+      <input type="hidden" id="noteId">
+      <div class="form-group">
+        <label for="noteTitle">Título</label>
+        <input type="text" id="noteTitle" placeholder="Ej. Recordatorio próximo corte" required>
+      </div>
+      <div class="form-group">
+        <label for="noteContent">Contenido</label>
+        <textarea id="noteContent" rows="4" required></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-close="modalNote">Cancelar</button>
+        <button type="submit" class="btn btn-navy">Guardar nota</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 10: CONFIRMACIÓN SEGURA -->
+<div class="modal-backdrop" id="modalConfirm">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header">
+      <h3 class="modal-title" id="confirmTitle">Confirmar</h3>
+      <button class="modal-close" data-close="modalConfirm">&times;</button>
+    </div>
+    <p id="confirmMessage" style="font-size:13px;color:var(--slate)"></p>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-light" data-close="modalConfirm">Cancelar</button>
+      <button type="button" class="btn btn-danger" id="btnConfirmOk">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  // =========================================================================
+  // CONFIGURACIÓN FIJA PARA GITHUB PAGES (PEGA AQUÍ TUS LLAVES DE SUPABASE)
+  // Si las dejas vacías, la app te las pedirá la primera vez en pantalla.
+  // =========================================================================
+  const DEFAULT_CONFIG = {
+    provider: "supabase", // "supabase" | "google"
+    supabaseUrl: "https://cdnotyipetmerbgumpov.supabase.co",      // Ej: "https://xxxxxxxxxxxx.supabase.co"
+    supabaseAnonKey: "sb_publishable_lDXMu7Tp55FnRkZQ5yTYDA_IdiLtEBY",  // Ej: "eyJhbGciOi..." o "sb_publishable_..."
+    googleWebAppUrl: ""   // Opcional: solo si algún día migras a Google Apps Script
+  };
+
+  const CFG_KEY = "ec_cloud_config_v1";
+  const CACHE_KEY = "ec_offline_cache_v1";
+  const QUEUE_KEY = "ec_offline_queue_v1";
+
+  let sb = null;
+  let config = loadConfig();
+  let currentUser = null;
+  let currentProfile = null;
+
+  let data = {
+    profiles: [],
+    movements: [],
+    approvals: [],
+    attachments: [],
+    orders: [],
+    orderItems: [],
+    notes: [],
+    auditLog: [],
+    bofaSaldo: "",
+    lastSync: null
+  };
+
+  let signedUrlsCache = {};
+  let activeGlobalLevel = "quorum"; // "quorum" | "rapido" | "unanimidad"
+  let activeTitularFilter = "Todos";
+  let searchQuery = "";
+  let currentProofMovId = null;
+  let matchedBofaMovIds = [];
+  let confirmCallback = null;
+
+  // ==================== UTILIDADES ====================
+  function loadConfig() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CFG_KEY) || "null");
+      if (saved && (saved.supabaseUrl || saved.googleWebAppUrl)) return { ...DEFAULT_CONFIG, ...saved };
+    } catch {}
+    return { ...DEFAULT_CONFIG };
+  }
+  function saveConfig(newCfg) {
+    config = { ...config, ...newCfg };
+    localStorage.setItem(CFG_KEY, JSON.stringify(config));
+  }
+  function isConfigured() {
+    if (config.provider === "google") return Boolean(config.googleWebAppUrl);
+    return Boolean(config.supabaseUrl && config.supabaseAnonKey);
+  }
+  function fmtMoney(cents, signed) {
+    const abs = Math.abs(cents || 0);
+    const str = (abs / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (cents < 0) return "-$" + str;
+    if (signed && cents > 0) return "+$" + str;
+    return "$" + str;
+  }
+  function fmtDateES(iso) {
+    if (!iso) return "";
+    const clean = String(iso).slice(0, 10);
+    if (!clean.includes("-")) return clean;
+    const [y, m, d] = clean.split("-");
+    return `${d}/${m}/${y}`;
+  }
+  function fmtDateTimeES(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    const p = n => String(n).padStart(2, "0");
+    return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  function escHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+  }
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 3200);
+  }
+  function setAuthMsg(msg, kind) {
+    const box = document.getElementById("authMsg");
+    if (!msg) { box.classList.add("hidden"); return; }
+    box.className = "auth-alert" + (kind ? " " + kind : "");
+    box.textContent = msg;
+  }
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+  function askConfirm(title, message, cb) {
+    document.getElementById("confirmTitle").textContent = title;
+    document.getElementById("confirmMessage").textContent = message;
+    confirmCallback = cb;
+    openModal("modalConfirm");
+  }
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+  }
+
+  // ==================== CONEXIÓN SUPABASE Y COLA OFFLINE ====================
+  function initSupabaseClient() {
+    if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase) return false;
+    sb = window.supabase.createClient(config.supabaseUrl.trim(), config.supabaseAnonKey.trim(), {
+      auth: { persistSession: true, autoRefreshToken: true }
+    });
+    return true;
+  }
+
+  function getQueue() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch { return []; }
+  }
+  function saveQueue(q) {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+    updateOfflineBanner();
+  }
+  function pushOfflineOp(op) {
+    const q = getQueue();
+    q.push({ ...op, queuedAt: new Date().toISOString() });
+    saveQueue(q);
+  }
+  function updateOfflineBanner() {
+    const online = navigator.onLine;
+    const dot = document.getElementById("netDot");
+    const txt = document.getElementById("netStatusText");
+    if (dot && txt) {
+      dot.className = "net-dot" + (online ? "" : " off");
+      txt.textContent = online ? "En línea" : "Sin internet (Offline)";
+    }
+    const q = getQueue();
+    const banner = document.getElementById("offlineQueueBanner");
+    if (!banner) return;
+    if (q.length > 0) {
+      banner.classList.remove("hidden");
+      document.getElementById("offlineQueueText").textContent =
+        `Hay ${q.length} operación(es) en cola sin sincronizar.` + (online ? " Ya hay conexión disponible." : " Se subirán al volver internet.");
+    } else {
+      banner.classList.add("hidden");
+    }
+  }
+
+  async function flushOfflineQueue() {
+    if (!navigator.onLine || !sb || !currentProfile) return;
+    const q = getQueue();
+    if (q.length === 0) return;
+    const remaining = [];
+    let synced = 0;
+    for (const op of q) {
+      try {
+        if (op.kind === "insert_movement") {
+          const { error } = await sb.from("movements").insert(op.payload);
+          if (error) throw error;
+          await writeAudit("create", "Movimiento sincronizado (offline)", op.logDetail);
+        } else if (op.kind === "upsert_approval") {
+          const { error } = await sb.from("movement_approvals").upsert(op.payload, { onConflict: "movement_id,user_id" });
+          if (error) throw error;
+          await writeAudit("approve", "Firma sincronizada (offline)", op.logDetail);
+        }
+        synced++;
+      } catch {
+        remaining.push(op);
+      }
+    }
+    saveQueue(remaining);
+    if (synced > 0) {
+      showToast(`✓ ${synced} operación(es) offline sincronizada(s)`);
+      await syncAllData(true);
+    }
+  }
+
+  async function writeAudit(actionType, actionTitle, detail) {
+    if (!sb || !currentProfile) return;
+    try {
+      await sb.from("audit_log").insert({
+        actor_id: currentProfile.id,
+        actor_name: currentProfile.display_name,
+        action_type: actionType,
+        action_title: actionTitle,
+        detail: detail
+      });
+    } catch {}
+  }
+
+  // ==================== FLUJO DE AUTENTICACIÓN Y RECESO ====================
+  function showView(name) {
+    document.getElementById("viewAuth").classList.toggle("hidden", name !== "auth");
+    document.getElementById("viewRecess").classList.toggle("hidden", name !== "recess");
+    document.getElementById("viewApp").classList.toggle("hidden", name !== "app");
+  }
+
+  async function loadUserSession() {
+    if (!isConfigured()) {
+      showView("auth");
+      openConfigUI();
+      return;
+    }
+    if (config.provider === "google") {
+      showView("auth");
+      setAuthMsg("Modo Google Apps Script configurado. Usa el puente web de Google desplegado (ver guía Parte 3).", "info");
+      return;
+    }
+    if (!initSupabaseClient()) {
+      showView("auth");
+      setAuthMsg("No se pudo cargar la librería de Supabase. Verifica tu conexión a internet.", "");
+      return;
+    }
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session || !session.user) {
+      showView("auth");
+      return;
+    }
+    currentUser = session.user;
+    await evaluateProfileAndEnter();
+  }
+
+  async function evaluateProfileAndEnter() {
+    const { data: prof, error } = await sb
+      .from("profiles")
+      .select("*")
+      .eq("id", currentUser.id)
+      .single();
+
+    if (error || !prof) {
+      setAuthMsg("Tu usuario no tiene un perfil habilitado en este proyecto.", "");
+      await sb.auth.signOut();
+      showView("auth");
+      return;
+    }
+
+    currentProfile = prof;
+
+    // Si NO es admin y está en receso -> bloquear acceso a datos y mostrar pantalla serena
+    if (prof.role !== "admin" && !prof.is_active) {
+      localStorage.removeItem(CACHE_KEY);
+      document.getElementById("recessMessage").textContent =
+        prof.recess_note || "Acceso en período de receso. Se habilitará en el próximo corte de cuentas.";
+      document.getElementById("recessUserInfo").textContent = `Sesión iniciada como ${prof.display_name} (${prof.email})`;
+      showView("recess");
+      return;
+    }
+
+    // Usuario autorizado (Admin siempre, o Miembro activo)
+    document.getElementById("hdrUserName").textContent = prof.display_name;
+    document.getElementById("hdrAdminBadge").classList.toggle("hidden", prof.role !== "admin");
+    document.getElementById("tabBtnAdmin").classList.toggle("hidden", prof.role !== "admin");
+    applyUiMode(prof.ui_mode || "simple");
+    showView("app");
+
+    // Cargar caché local inmediato si existe, luego sincronizar con red
+    try {
+      const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (cached && cached.ownerId === currentUser.id) {
+        data = cached.data;
+        renderAll();
+      }
+    } catch {}
+
+    await flushOfflineQueue();
+    await syncAllData(false);
+  }
+
+  function applyUiMode(mode) {
+    const isSimple = mode !== "completo";
+    document.body.classList.toggle("ui-simple", isSimple);
+    document.getElementById("btnToggleUiMode").textContent = isSimple ? "Vista: Simple" : "Vista: Completa";
+  }
+
+  // ==================== SINCRONIZACIÓN CON SUPABASE ====================
+  async function syncAllData(showMessage) {
+    if (!sb || !currentProfile) return;
+    if (!navigator.onLine) {
+      updateOfflineBanner();
+      if (showMessage) showToast("Sin internet: mostrando últimos datos guardados.");
+      return;
+    }
+    const btn = document.getElementById("btnSyncNow");
+    btn.disabled = true;
+    btn.textContent = "⏳ Actualizando...";
+    try {
+      // Re-verificar si el usuario sigue activo (en caso de que el Admin activara Receso)
+      const { data: myProf } = await sb.from("profiles").select("*").eq("id", currentUser.id).single();
+      if (myProf && myProf.role !== "admin" && !myProf.is_active) {
+        currentProfile = myProf;
+        localStorage.removeItem(CACHE_KEY);
+        document.getElementById("recessMessage").textContent = myProf.recess_note || "Acceso en período de receso.";
+        showView("recess");
+        return;
+      }
+      if (myProf) currentProfile = myProf;
+
+      const [
+        rProf, rMov, rApp, rAtt, rOrd, rOit, rNotes, rLog, rSet
+      ] = await Promise.all([
+        sb.from("profiles").select("*").order("created_at", { ascending: true }),
+        sb.from("movements_with_consensus").select("*").order("fecha", { ascending: true }).order("created_at", { ascending: true }),
+        sb.from("movement_approvals").select("*"),
+        sb.from("movement_attachments").select("*").order("created_at", { ascending: false }),
+        sb.from("shared_orders").select("*").order("order_date", { ascending: false }),
+        sb.from("shared_order_items").select("*").order("item_date", { ascending: true }),
+        sb.from("personal_notes").select("*").order("updated_at", { ascending: false }),
+        sb.from("audit_log").select("*").order("created_at", { ascending: false }).limit(200),
+        sb.from("app_settings").select("*").eq("key", "bofa_reference").maybeSingle()
+      ]);
+
+      if (rMov.error) throw rMov.error;
+
+      data.profiles = rProf.data || [];
+      data.movements = rMov.data || [];
+      data.approvals = rApp.data || [];
+      data.attachments = rAtt.data || [];
+      data.orders = rOrd.data || [];
+      data.orderItems = rOit.data || [];
+      data.notes = rNotes.data || [];
+      data.auditLog = rLog.data || [];
+      data.bofaSaldo = (rSet.data && rSet.data.value && rSet.data.value.saldo_bofa) || "";
+      data.lastSync = new Date().toISOString();
+
+      document.getElementById("bofaSaldoInput").value = data.bofaSaldo;
+
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ ownerId: currentUser.id, data }));
+      } catch {}
+
+      renderAll();
+      if (showMessage) showToast("✓ Datos actualizados desde la red");
+    } catch (err) {
+      console.error(err);
+      showToast("⚠ Error al actualizar: " + (err.message || "verifica conexión"));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🔄 Actualizar en red";
+      updateOfflineBanner();
+    }
+  }
+
+  // ==================== CÁLCULOS EXACTOS ====================
+  function getMovementsForLevel(level) {
+    return data.movements.filter(m => {
+      if (m.visibility !== "global") return false;
+      if (level === "rapido") return m.in_global_rapido;
+      if (level === "unanimidad") return m.in_global_unanimidad;
+      return m.in_global_quorum;
+    });
+  }
+
+  function computeSummary(movs) {
+    let totIn = 0, totOut = 0, ricBal = 0, leaBal = 0, inCount = 0, outCount = 0, bofaCount = 0, running = 0;
+    const enriched = movs.map(m => {
+      const ing = Number(m.ingreso_cents || 0);
+      const egr = Number(m.egreso_cents || 0);
+      totIn += ing; totOut += egr;
+      if (ing > 0) inCount++;
+      if (egr > 0) outCount++;
+      if (m.verificado_bofa) bofaCount++;
+      const net = ing - egr;
+      if (m.titular === "Ricardo") ricBal += net; else leaBal += net;
+      running += net;
+      return { ...m, ingreso_cents: ing, egreso_cents: egr, saldoAcum: running };
+    });
+    return { enriched, totIn, totOut, saldoTotal: totIn - totOut, ricBal, leaBal, inCount, outCount, bofaCount };
+  }
+
+  // ==================== RENDERIZADO INTEGRAL ====================
+  function renderAll() {
+    renderGlobalTab();
+    renderPersonalTab();
+    renderProofsTab();
+    renderLogTab();
+    if (currentProfile && currentProfile.role === "admin") renderAdminTab();
+    updateOfflineBanner();
+  }
+
+  function renderGlobalTab() {
+    const levelMovs = getMovementsForLevel(activeGlobalLevel);
+    const s = computeSummary(levelMovs);
+
+    const levelMeta = {
+      quorum: { title: "SALDO TOTAL — GLOBAL QUÓRUM (OFICIAL)", desc: "Corte base + movimientos aprobados por Papá y el titular involucrado." },
+      rapido: { title: "SALDO TOTAL — GLOBAL RÁPIDO (SIN AUTORIZACIÓN)", desc: "Todos los movimientos publicados en la red, incluyendo los pendientes por firmar." },
+      unanimidad: { title: "SALDO TOTAL — GLOBAL UNANIMIDAD (4/4)", desc: "Corte base + movimientos aprobados por los 4 integrantes (Papá, Mamá, Ricardo y Leandro)." }
+    }[activeGlobalLevel];
+
+    document.getElementById("propLevelTitle").textContent = levelMeta.title;
+    document.getElementById("levelDescText").textContent = levelMeta.desc;
+    document.getElementById("metaLastSync").textContent = data.lastSync ? fmtDateTimeES(data.lastSync) : "—";
+    document.getElementById("metaBofaCount").textContent = `${s.bofaCount} / ${s.enriched.length}`;
+    document.getElementById("tabCountGlobal").textContent = s.enriched.length;
+
+    document.getElementById("kpiIngresos").textContent = fmtMoney(s.totIn);
+    document.getElementById("kpiIngresosSub").textContent = `${s.inCount} depósitos`;
+    document.getElementById("kpiEgresos").textContent = fmtMoney(-s.totOut);
+    document.getElementById("kpiEgresosSub").textContent = `${s.outCount} salidas`;
+    document.getElementById("kpiRicardo").textContent = fmtMoney(s.ricBal);
+    document.getElementById("kpiLeandro").textContent = fmtMoney(s.leaBal);
+    document.getElementById("kpiSaldoTotal").textContent = fmtMoney(s.saldoTotal) + " USD";
+
+    const ricPct = s.saldoTotal > 0 ? Math.max(0, Math.min(100, (s.ricBal / s.saldoTotal) * 100)) : 50;
+    const leaPct = s.saldoTotal > 0 ? Math.max(0, 100 - ricPct) : 50;
+    document.getElementById("kpiRicardoPct").textContent = `${ricPct.toFixed(1)}% del saldo`;
+    document.getElementById("kpiLeandroPct").textContent = `${leaPct.toFixed(1)}% del saldo`;
+    document.getElementById("barRic").style.width = ricPct.toFixed(1) + "%";
+    document.getElementById("barLea").style.width = leaPct.toFixed(1) + "%";
+    document.getElementById("legRic").textContent = `${fmtMoney(s.ricBal)} (${ricPct.toFixed(1)}%)`;
+    document.getElementById("legLea").textContent = `${fmtMoney(s.leaBal)} (${leaPct.toFixed(1)}%)`;
+
+    document.getElementById("footCount").textContent = s.enriched.length;
+    document.getElementById("footIn").textContent = fmtMoney(s.totIn);
+    document.getElementById("footOut").textContent = fmtMoney(-s.totOut);
+    document.getElementById("footBal").textContent = fmtMoney(s.saldoTotal);
+    updateBofaDiff(s.saldoTotal);
+
+    // Mapas rápidos de comprobantes y mi firma
+    const attCounts = {};
+    data.attachments.forEach(a => { attCounts[a.movement_id] = (attCounts[a.movement_id] || 0) + 1; });
+    const myApprovalMap = {};
+    data.approvals.filter(a => a.user_id === currentUser.id).forEach(a => { myApprovalMap[a.movement_id] = a.decision; });
+
+    const q = searchQuery.trim().toLowerCase();
+    const tbody = document.getElementById("ledgerBody");
+    tbody.innerHTML = "";
+
+    s.enriched.forEach(m => {
+      const matchTit = activeTitularFilter === "Todos" || m.titular === activeTitularFilter;
+      const dateStr = fmtDateES(m.fecha);
+      const matchQ = !q || dateStr.toLowerCase().includes(q) || m.concepto.toLowerCase().includes(q) || m.titular.toLowerCase().includes(q);
+      if (!matchTit || !matchQ) return;
+
+      const attN = attCounts[m.id] || 0;
+      const myDec = myApprovalMap[m.id];
+      let sigHtml = "";
+      if (m.is_baseline) {
+        sigHtml = `<span class="sig-badge base">Base</span>`;
+      } else if (m.observed_count > 0) {
+        sigHtml = `<span class="sig-badge obs">⚠ ${m.approved_count}/4</span>`;
+      } else if (m.in_global_unanimidad) {
+        sigHtml = `<span class="sig-badge ok">✓ 4/4</span>`;
+      } else if (m.in_global_quorum) {
+        sigHtml = `<span class="sig-badge ok">Quórum (${m.approved_count}/4)</span>`;
+      } else {
+        sigHtml = `<span class="sig-badge">${m.approved_count}/4</span>`;
+      }
+
+      const bsInfo = m.monto_bs ? `<div class="sub-meta">Bs ${Number(m.monto_bs).toLocaleString("es-VE")} ${m.tasa_bs ? "@ " + m.tasa_bs : ""} ${m.banco_destino ? "· " + escHtml(m.banco_destino) : ""} ${m.referencia_bs ? "Ref " + escHtml(m.referencia_bs) : ""}</div>` : "";
+
+      const tr = document.createElement("tr");
+      if (m.verificado_bofa) tr.classList.add("verified-row");
+      tr.innerHTML = `
+        <td class="center"><input type="checkbox" class="bofa-chk" data-bofa="${m.id}" ${m.verificado_bofa ? "checked" : ""}></td>
+        <td>${dateStr}</td>
+        <td><span class="tag-titular ${m.titular === "Ricardo" ? "tag-ric" : "tag-lea"}">${escHtml(m.titular)}</span></td>
+        <td>${escHtml(m.concepto)}${bsInfo}</td>
+        <td class="num ${m.ingreso_cents > 0 ? "amt-in" : ""}">${m.ingreso_cents > 0 ? fmtMoney(m.ingreso_cents, true) : "—"}</td>
+        <td class="num ${m.egreso_cents > 0 ? "amt-out" : ""}">${m.egreso_cents > 0 ? fmtMoney(-m.egreso_cents) : "—"}</td>
+        <td class="num amt-bal">${fmtMoney(m.saldoAcum)}</td>
+        <td class="center">${sigHtml}</td>
+        <td class="center">
+          <button class="icon-btn ${attN > 0 ? "ok" : ""}" data-proofs="${m.id}" title="Ver o adjuntar comprobantes">📎 ${attN}</button>
+        </td>
+        <td class="center">
+          <span class="row-actions">
+            ${!m.is_baseline ? `<button class="icon-btn ${myDec === "aprobado" ? "ok" : ""}" data-approve="${m.id}" title="Confirmar / Aprobar">✓</button>` : ""}
+            <button class="icon-btn" data-edit="${m.id}" title="Editar">✎</button>
+            <button class="icon-btn del" data-del="${m.id}" title="Eliminar">✕</button>
+          </span>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function updateBofaDiff(saldoTotalCents) {
+    const val = document.getElementById("bofaSaldoInput").value.trim();
+    const badge = document.getElementById("bofaDiffBadge");
+    badge.className = "bofa-status";
+    if (!val) { badge.textContent = "Sin comparar"; return; }
+    const bofaCents = Math.round(parseFloat(val) * 100);
+    if (isNaN(bofaCents)) { badge.textContent = "Inválido"; return; }
+    const diff = bofaCents - saldoTotalCents;
+    if (diff === 0) { badge.classList.add("ok"); badge.textContent = "✓ Cuadrado ($0.00)"; }
+    else if (diff > 0) { badge.classList.add("warn"); badge.textContent = `BofA +${fmtMoney(diff)}`; }
+    else { badge.classList.add("diff"); badge.textContent = `Dif: ${fmtMoney(diff)}`; }
+  }
+
+  function renderPersonalTab() {
+    if (!currentProfile) return;
+    document.getElementById("personalGreeting").textContent = `Perfil personal de ${currentProfile.display_name}`;
+
+    const qSum = computeSummary(getMovementsForLevel("quorum"));
+    let balHtml = `En el Estado Global Quórum actual hay <strong>${fmtMoney(qSum.saldoTotal)}</strong> en total (Ricardo: <strong>${fmtMoney(qSum.ricBal)}</strong> · Leandro: <strong>${fmtMoney(qSum.leaBal)}</strong>).`;
+    if (currentProfile.member_key === "ricardo") {
+      balHtml = `Tu saldo oficial (Quórum) a favor es <strong style="color:var(--navy);font-size:16px">${fmtMoney(qSum.ricBal)} USD</strong>.`;
+    } else if (currentProfile.member_key === "leandro") {
+      balHtml = `Tu saldo oficial (Quórum) a favor es <strong style="color:var(--green);font-size:16px">${fmtMoney(qSum.leaBal)} USD</strong> (y Ricardo: <strong>${fmtMoney(qSum.ricBal)}</strong>).`;
+    }
+    document.getElementById("personalBalanceCard").innerHTML = balHtml;
+
+    // 1. Pendientes por mi confirmación (movimientos globales no base sin mi aprobación)
+    const myAppIds = new Set(data.approvals.filter(a => a.user_id === currentUser.id && a.decision === "aprobado").map(a => a.movement_id));
+    const pending = data.movements.filter(m => m.visibility === "global" && !m.is_baseline && !myAppIds.has(m.id));
+    document.getElementById("tabCountPending").textContent = pending.length;
+
+    const pBox = document.getElementById("pendingApprovalsList");
+    if (pending.length === 0) {
+      pBox.innerHTML = `<div class="empty-state">✓ Estás al día. No tienes movimientos pendientes por confirmar.</div>`;
+    } else {
+      pBox.innerHTML = pending.map(m => {
+        const amt = m.ingreso_cents > 0 ? fmtMoney(m.ingreso_cents, true) : fmtMoney(-m.egreso_cents);
+        return `
+          <div class="log-item" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+            <div>
+              <strong>${fmtDateES(m.fecha)} · ${escHtml(m.titular)} · ${amt}</strong>
+              <div style="font-size:12px;color:var(--slate)">${escHtml(m.concepto)} (creado por ${escHtml(m.created_by_name)})</div>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-primary btn-sm" data-approve="${m.id}">✓ Confirmar</button>
+              <button class="btn btn-amber btn-sm" data-observe="${m.id}">⚠ Observar</button>
+              <button class="btn btn-light btn-sm" data-proofs="${m.id}">📎 Capturas</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // 2. Mis borradores privados
+    const drafts = data.movements.filter(m => m.visibility === "privado" && m.created_by === currentUser.id);
+    const dBox = document.getElementById("privateDraftsList");
+    if (drafts.length === 0) {
+      dBox.innerHTML = `<div class="empty-state">No tienes borradores privados guardados.</div>`;
+    } else {
+      dBox.innerHTML = drafts.map(m => {
+        const amt = m.ingreso_cents > 0 ? fmtMoney(m.ingreso_cents, true) : fmtMoney(-m.egreso_cents);
+        return `
+          <div class="log-item" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+            <div>
+              <strong>${fmtDateES(m.fecha)} · ${escHtml(m.titular)} · ${amt}</strong>
+              <div style="font-size:12px;color:var(--slate)">${escHtml(m.concepto)}</div>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-navy btn-sm" data-publish="${m.id}">📤 Publicar a Global</button>
+              <button class="btn btn-light btn-sm" data-edit="${m.id}">✎</button>
+              <button class="btn btn-danger btn-sm" data-del="${m.id}">✕</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // 3. Mis notas privadas
+    const nBox = document.getElementById("personalNotesList");
+    if (data.notes.length === 0) {
+      nBox.innerHTML = `<div class="empty-state">Sin notas privadas todavía.</div>`;
+    } else {
+      nBox.innerHTML = data.notes.map(n => `
+        <div class="log-item" style="margin-bottom:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <strong>${escHtml(n.title)}</strong>
+            <div style="display:flex;gap:4px">
+              <button class="icon-btn" data-edit-note="${n.id}">✎</button>
+              <button class="icon-btn del" data-del-note="${n.id}">✕</button>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--slate);white-space:pre-wrap;margin-top:4px">${escHtml(n.content)}</div>
+        </div>
+      `).join("");
+    }
+  }
+
+  async function getSignedUrl(path) {
+    if (signedUrlsCache[path]) return signedUrlsCache[path];
+    if (!sb) return "";
+    const { data: d } = await sb.storage.from("comprobantes").createSignedUrl(path, 3600);
+    if (d && d.signedUrl) { signedUrlsCache[path] = d.signedUrl; return d.signedUrl; }
+    return "";
+  }
+
+  async function renderProofsTab() {
+    document.getElementById("tabCountProofs").textContent = data.attachments.length;
+    document.getElementById("proofsSummary").textContent = `${data.attachments.length} archivo(s) almacenados de forma privada en la nube.`;
+
+    const globalMovs = data.movements.filter(m => m.visibility === "global");
+    const sel = document.getElementById("proofQuickMovSelect");
+    sel.innerHTML = globalMovs.map(m => {
+      const amt = m.ingreso_cents > 0 ? fmtMoney(m.ingreso_cents, true) : fmtMoney(-m.egreso_cents);
+      return `<option value="${m.id}">${fmtDateES(m.fecha)} | ${m.titular} | ${m.concepto} (${amt})</option>`;
+    }).join("");
+
+    const box = document.getElementById("proofsGalleryContainer");
+    if (data.attachments.length === 0) {
+      box.innerHTML = `<div class="empty-state">Todavía no hay capturas ni PDFs subidos. Usa el botón 📎 en cualquier movimiento o el selector superior.</div>`;
+      return;
+    }
+
+    const movLookup = {};
+    data.movements.forEach(m => movLookup[m.id] = m);
+
+    const grid = document.createElement("div");
+    grid.className = "gallery-grid";
+    for (const att of data.attachments) {
+      const url = await getSignedUrl(att.storage_path);
+      const m = movLookup[att.movement_id];
+      const isPdf = (att.mime_type || "").includes("pdf") || (att.file_name || "").toLowerCase().endsWith(".pdf");
+      const title = m ? `${fmtDateES(m.fecha)} · ${m.titular}` : "Movimiento";
+      const card = document.createElement("div");
+      card.className = "proof-card";
+      card.innerHTML = `
+        ${isPdf
+          ? `<div class="pdf-thumb" data-open-att="${att.id}" data-url="${escHtml(url)}" data-pdf="1"><span style="font-size:34px">📄</span><span>PDF: ${escHtml(att.file_name)}</span></div>`
+          : `<img class="proof-thumb" src="${escHtml(url)}" alt="${escHtml(att.file_name)}" data-open-att="${att.id}" data-url="${escHtml(url)}">`
+        }
+        <div class="proof-body">
+          <div style="font-weight:700;color:var(--navy)">${escHtml(title)}</div>
+          <div style="color:var(--slate);font-size:11px">${escHtml(m ? m.concepto : "")}${att.note ? " — " + escHtml(att.note) : ""}</div>
+          <div style="color:var(--slate-light);font-size:10.5px;margin-top:3px">Por ${escHtml(att.uploaded_by_name)} · ${fmtDateTimeES(att.created_at)}</div>
+        </div>
+        <div class="proof-actions">
+          <button class="btn btn-light btn-sm" style="flex:1" data-open-att="${att.id}" data-url="${escHtml(url)}" data-pdf="${isPdf ? "1" : ""}">🔍 Abrir</button>
+          <button class="btn btn-danger btn-sm" data-del-att="${att.id}">🗑</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    }
+    box.innerHTML = "";
+    box.appendChild(grid);
+  }
+
+  function renderLogTab() {
+    document.getElementById("tabCountLog").textContent = data.auditLog.length;
+    const filter = document.getElementById("logFilterType").value;
+    const list = filter === "all" ? data.auditLog : data.auditLog.filter(l => l.action_type === filter);
+    const box = document.getElementById("logListContainer");
+    if (list.length === 0) {
+      box.innerHTML = `<div class="empty-state">No hay registros para este filtro.</div>`;
+      return;
+    }
+    box.innerHTML = list.map(l => `
+      <div class="log-item type-${escHtml(l.action_type)}">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:3px">
+          <span><strong style="color:var(--navy)">${escHtml(l.actor_name)}</strong> · <strong>${escHtml(l.action_title)}</strong></span>
+          <span style="font-size:11px;color:var(--slate-light)">${fmtDateTimeES(l.created_at)}</span>
+        </div>
+        <div style="color:var(--slate);font-size:11.5px">${escHtml(l.detail)}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderAdminTab() {
+    const members = data.profiles.filter(p => p.role !== "admin");
+    const activeMembers = members.filter(p => p.is_active).length;
+    const badge = document.getElementById("recessGlobalBadge");
+    if (members.length === 0) {
+      badge.className = "sig-badge base";
+      badge.textContent = "Solo tú registrado";
+    } else if (activeMembers === 0) {
+      badge.className = "sig-badge obs";
+      badge.textContent = "⏸ En Modo Receso (0 activos)";
+    } else {
+      badge.className = "sig-badge ok";
+      badge.textContent = `▶ Jornada Abierta (${activeMembers}/${members.length} activos)`;
+    }
+
+    const tbody = document.getElementById("adminUsersBody");
+    tbody.innerHTML = data.profiles.map(p => {
+      const isAdmin = p.role === "admin";
+      return `
+        <tr>
+          <td><strong>${escHtml(p.display_name)}</strong></td>
+          <td><code>${escHtml(p.member_key)}</code></td>
+          <td>${escHtml(p.email)}</td>
+          <td><span class="sig-badge ${isAdmin ? "base" : ""}">${isAdmin ? "Admin irrevocable" : "Miembro"}</span></td>
+          <td><span class="sig-badge ${p.is_active || isAdmin ? "ok" : "obs"}">${p.is_active || isAdmin ? "Activo" : "En Receso"}</span></td>
+          <td class="center">
+            ${isAdmin
+              ? `<span style="font-size:11px;color:var(--slate-light)">Protegido</span>`
+              : `<button class="btn btn-sm ${p.is_active ? "btn-danger" : "btn-primary"}" data-toggle-user="${p.id}" data-next-active="${p.is_active ? "0" : "1"}">
+                   ${p.is_active ? "⏸ Revocar / Receso" : "▶ Habilitar acceso"}
+                 </button>`
+            }
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  // ==================== MODAL CAPTURAS POR MOVIMIENTO ====================
+  async function openProofsModal(movId) {
+    const m = data.movements.find(x => x.id === movId);
+    if (!m) return;
+    currentProofMovId = movId;
+    const amt = m.ingreso_cents > 0 ? fmtMoney(m.ingreso_cents, true) : fmtMoney(-m.egreso_cents);
+    document.getElementById("modalProofsTitle").textContent = `Comprobantes — ${fmtDateES(m.fecha)}`;
+    document.getElementById("modalProofsSubtitle").textContent = `${m.titular} · ${m.concepto} · ${amt}`;
+    const list = data.attachments.filter(a => a.movement_id === movId);
+    const box = document.getElementById("modalProofsList");
+    if (list.length === 0) {
+      box.innerHTML = `<div class="empty-state" style="grid-column:1/-1">Sin comprobantes en este movimiento.</div>`;
+    } else {
+      box.innerHTML = "";
+      for (const att of list) {
+        const url = await getSignedUrl(att.storage_path);
+        const isPdf = (att.mime_type || "").includes("pdf") || (att.file_name || "").toLowerCase().endsWith(".pdf");
+        const card = document.createElement("div");
+        card.className = "proof-card";
+        card.innerHTML = `
+          ${isPdf
+            ? `<div class="pdf-thumb" data-open-att="${att.id}" data-url="${escHtml(url)}" data-pdf="1"><span style="font-size:30px">📄</span><span>${escHtml(att.file_name)}</span></div>`
+            : `<img class="proof-thumb" src="${escHtml(url)}" alt="${escHtml(att.file_name)}" data-open-att="${att.id}" data-url="${escHtml(url)}">`
+          }
+          <div class="proof-body">
+            <strong>${escHtml(att.note || att.file_name)}</strong>
+            <div style="font-size:10.5px;color:var(--slate-light)">${escHtml(att.uploaded_by_name)} · ${fmtDateTimeES(att.created_at)}</div>
+          </div>
+          <div class="proof-actions">
+            <button class="btn btn-light btn-sm" style="flex:1" data-open-att="${att.id}" data-url="${escHtml(url)}" data-pdf="${isPdf ? "1" : ""}">🔍 Abrir</button>
+            <button class="btn btn-danger btn-sm" data-del-att="${att.id}">🗑</button>
+          </div>
+        `;
+        box.appendChild(card);
+      }
+    }
+    openModal("modalProofs");
+  }
+
+  function compressImageToBlob(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1400;
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob(b => b ? resolve(b) : reject(new Error("Compresión falló")), "image/jpeg", 0.78);
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadAttachments(files, movId, note) {
+    if (!navigator.onLine) { showToast("⚠ Necesitas conexión para subir imágenes/PDF a la nube."); return; }
+    const m = data.movements.find(x => x.id === movId);
+    if (!m || !files.length) return;
+    let count = 0;
+    for (const file of files) {
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      let uploadBody = file;
+      let mime = file.type || "application/octet-stream";
+      let ext = isPdf ? "pdf" : "jpg";
+      if (!isPdf && file.type.startsWith("image/")) {
+        uploadBody = await compressImageToBlob(file);
+        mime = "image/jpeg";
+      }
+      const path = `${movId}/${Date.now()}_${Math.random().toString(36).slice(2,7)}.${ext}`;
+      const { error: upErr } = await sb.storage.from("comprobantes").upload(path, uploadBody, { contentType: mime });
+      if (upErr) { showToast("⚠ Error subiendo " + file.name + ": " + upErr.message); continue; }
+      const { error: dbErr } = await sb.from("movement_attachments").insert({
+        movement_id: movId,
+        storage_path: path,
+        file_name: file.name,
+        mime_type: mime,
+        note: note || null,
+        uploaded_by: currentProfile.id,
+        uploaded_by_name: currentProfile.display_name
+      });
+      if (!dbErr) count++;
+    }
+    if (count > 0) {
+      await writeAudit("proof", "Comprobante subido", `${count} archivo(s) en ${fmtDateES(m.fecha)} (${m.titular} - ${m.concepto}).`);
+      await syncAllData(false);
+      if (document.getElementById("modalProofs").classList.contains("open")) openProofsModal(movId);
+      showToast(`✓ ${count} archivo(s) guardado(s) en la nube`);
+    }
+  }
+
+  // ==================== MÓDULO DINÁMICO DE COMPRAS COMPARTIDAS ====================
+  function renderOrdersModal() {
+    const sel = document.getElementById("orderSelect");
+    const prev = sel.value;
+    if (data.orders.length === 0) {
+      sel.innerHTML = `<option value="">Sin pedidos registrados</option>`;
+      document.getElementById("orderDetailBox").innerHTML = `<div class="empty-state">Crea un nuevo pedido compartido arriba.</div>`;
+      return;
+    }
+    sel.innerHTML = data.orders.map(o => `<option value="${escHtml(o.id)}">${escHtml(o.title)} (${fmtDateES(o.order_date)})</option>`).join("");
+    if (prev && data.orders.some(o => o.id === prev)) sel.value = prev;
+    renderSelectedOrderDetail();
+  }
+
+  function renderSelectedOrderDetail() {
+    const oid = document.getElementById("orderSelect").value;
+    const ord = data.orders.find(o => o.id === oid);
+    const box = document.getElementById("orderDetailBox");
+    if (!ord) { box.innerHTML = ""; return; }
+    const items = data.orderItems.filter(i => i.order_id === oid);
+    const sub = items.reduce((a, i) => a + Number(i.monto_cents || 0), 0);
+    const net = Math.max(0, sub - Number(ord.covered_by_papa_cents || 0));
+    box.innerHTML = `
+      <div style="max-height:42vh;overflow-y:auto">
+        <table class="ledger">
+          <thead><tr><th>#</th><th>Fecha</th><th>Artículo</th><th class="num">USD</th><th class="center">✕</th></tr></thead>
+          <tbody>
+            ${items.map((it, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${fmtDateES(it.item_date)}</td>
+                <td>${escHtml(it.articulo)}</td>
+                <td class="num">${fmtMoney(it.monto_cents)}</td>
+                <td class="center"><button class="icon-btn del" data-del-oi="${it.id}">✕</button></td>
+              </tr>`).join("")}
+          </tbody>
+          <tfoot>
+            <tr><td colspan="3">Subtotal (${items.length} artículos)</td><td class="num">${fmtMoney(sub)}</td><td></td></tr>
+            <tr><td colspan="3">(-) Cubierto por Papá</td><td class="num">${fmtMoney(-ord.covered_by_papa_cents)}</td><td></td></tr>
+            <tr><td colspan="3">Neto asignado a ${escHtml(ord.assigned_to)} (Envío aparte: ${fmtMoney(ord.shipping_cents)})</td><td class="num">${fmtMoney(net)}</td><td></td></tr>
+          </tfoot>
+        </table>
+      </div>
+    `;
+  }
+
+  // ==================== CONCILIADOR CSV BANK OF AMERICA ====================
+  function parseBofaCsvAndMatch(text) {
+    const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(l => l.trim());
+    const bofaRows = [];
+    for (const line of lines) {
+      // Formato típico BofA: Date,Description,Amount,Running Bal. (MM/DD/YYYY o YYYY-MM-DD)
+      const cols = [];
+      let cur = "", inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') inQ = !inQ;
+        else if (ch === ',' && !inQ) { cols.push(cur.trim()); cur = ""; }
+        else cur += ch;
+      }
+      cols.push(cur.trim());
+      if (cols.length < 3) continue;
+      let iso = "";
+      const dm = cols[0].match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (dm) iso = `${dm[3]}-${dm[1].padStart(2,"0")}-${dm[2].padStart(2,"0")}`;
+      else if (/^\d{4}-\d{2}-\d{2}$/.test(cols[0])) iso = cols[0];
+      if (!iso) continue;
+      const num = parseFloat(cols[2].replace(/[$,\s]/g, ""));
+      if (isNaN(num) || num === 0) continue;
+      bofaRows.push({ fecha: iso, desc: cols[1], cents: Math.round(num * 100) });
+    }
+
+    const globalMovs = data.movements.filter(m => m.visibility === "global");
+    const usedMov = new Set();
+    const matches = [];
+    const unmatchedBofa = [];
+
+    const dayDiff = (d1, d2) => Math.abs((new Date(d1) - new Date(d2)) / 86400000);
+
+    for (const b of bofaRows) {
+      const target = globalMovs.find(m => {
+        if (usedMov.has(m.id)) return false;
+        const mNet = Number(m.ingreso_cents) - Number(m.egreso_cents);
+        return mNet === b.cents && dayDiff(m.fecha, b.fecha) <= 3;
+      });
+      if (target) {
+        usedMov.add(target.id);
+        matches.push({ bofa: b, mov: target });
+      } else {
+        unmatchedBofa.push(b);
+      }
+    }
+
+    matchedBofaMovIds = matches.map(x => x.mov.id);
+    const btnApply = document.getElementById("btnApplyBofaMatches");
+    btnApply.classList.toggle("hidden", matchedBofaMovIds.length === 0);
+
+    const out = document.getElementById("bofaMatchResults");
+    out.innerHTML = `
+      <div class="auth-alert ok"><strong>${matches.length} coincidencia(s) exacta(s)</strong> encontradas entre BofA y el Estado de Cuenta.</div>
+      ${unmatchedBofa.length > 0 ? `
+        <p style="font-size:12px;font-weight:700;color:var(--amber);margin-bottom:6px">Movimientos presentes en el CSV de BofA sin emparejar (${unmatchedBofa.length}):</p>
+        <div style="max-height:220px;overflow-y:auto">
+          <table class="ledger">
+            <thead><tr><th>Fecha</th><th>Descripción BofA</th><th class="num">Monto ($)</th></tr></thead>
+            <tbody>
+              ${unmatchedBofa.slice(0, 60).map(u => `<tr><td>${fmtDateES(u.fecha)}</td><td>${escHtml(u.desc)}</td><td class="num">${fmtMoney(u.cents, true)}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>` : ""}
+    `;
+  }
+
+  // ==================== MOTOR PDF NATIVO PURO JS ====================
+  function toWinAnsi(str) {
+    const map = { 0x20AC:0x80, 0x2013:0x96, 0x2014:0x97, 0x2018:0x91, 0x2019:0x92, 0x201C:0x93, 0x201D:0x94, 0x2022:0x95 };
+    const out = [];
+    for (let i = 0; i < str.length; i++) {
+      let c = str.charCodeAt(i);
+      if (map[c] !== undefined) c = map[c];
+      else if (c > 255) c = 0x3F;
+      out.push(c);
+    }
+    return out;
+  }
+  function pdfEsc(str) {
+    let r = "";
+    for (const b of toWinAnsi(String(str))) {
+      if (b === 0x28 || b === 0x29 || b === 0x5C) r += "\\" + String.fromCharCode(b);
+      else if (b < 32 || b > 126) r += "\\" + b.toString(8).padStart(3, "0");
+      else r += String.fromCharCode(b);
+    }
+    return "(" + r + ")";
+  }
+
+  function generateNativePDF(scopeTitular) {
+    const baseList = getMovementsForLevel(activeGlobalLevel);
+    const filtered = scopeTitular ? baseList.filter(m => m.titular === scopeTitular) : baseList;
+    const s = computeSummary(filtered);
+    const W = 612, H = 792, M = 28, CW = W - M * 2;
+    const ricPct = s.saldoTotal > 0 ? Math.max(0, Math.min(100, (s.ricBal / s.saldoTotal) * 100)) : 50;
+    const leaPct = s.saldoTotal > 0 ? Math.max(0, 100 - ricPct) : 50;
+
+    const firstRows = 48, nextRows = 66, chunks = [];
+    if (s.enriched.length <= firstRows) chunks.push(s.enriched);
+    else {
+      chunks.push(s.enriched.slice(0, firstRows));
+      for (let i = firstRows; i < s.enriched.length; i += nextRows) chunks.push(s.enriched.slice(i, i + nextRows));
+    }
+
+    const colX = [M + 4, M + 32, M + 90, M + 148, M + 356, M + 422, M + 492];
+    const pageStreams = [];
+    const NAVY = [0.106,0.212,0.365], NAVY_SOFT = [0.933,0.953,0.976], SLATE = [0.278,0.333,0.412], LIGHT = [0.80,0.84,0.88], GREEN = [0.082,0.502,0.239], WHITE = [1,1,1], ZEBRA = [0.973,0.980,0.988];
+
+    chunks.forEach((rows, pIdx) => {
+      const ops = [];
+      const text = (x, y, str, sz, b, rgb) => { const c = rgb || [0.06,0.09,0.16]; ops.push(`BT /${b?"F2":"F1"} ${sz} Tf ${c[0]} ${c[1]} ${c[2]} rg ${x.toFixed(2)} ${y.toFixed(2)} Td ${pdfEsc(str)} Tj ET`); };
+      const textR = (xr, y, str, sz, b, rgb) => text(xr - String(str).length * sz * (b ? 0.56 : 0.52), y, str, sz, b, rgb);
+      const rFill = (x, y, w, h, c) => ops.push(`${c[0]} ${c[1]} ${c[2]} rg ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+      const rStrk = (x, y, w, h, c, lw) => ops.push(`${lw||0.5} w ${c[0]} ${c[1]} ${c[2]} RG ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+      const ln = (x1, y1, x2, y2, c, lw) => ops.push(`${lw||0.5} w ${c[0]} ${c[1]} ${c[2]} RG ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`);
+
+      let y = H - M;
+      if (pIdx === 0) {
+        const title = scopeTitular ? `Estado de Cuenta y Comunicación Familiar - ${scopeTitular}` : "Estado de Cuenta y Comunicación Familiar";
+        text(M, y - 12, title, 13.5, true, NAVY);
+        text(M, y - 24, `Cuenta Leandro Finol | Vista: ${activeGlobalLevel.toUpperCase()}`, 8.5, false, SLATE);
+        textR(W - M, y - 11, `Generado: ${fmtDateTimeES(new Date().toISOString())}`, 8, true, NAVY);
+        textR(W - M, y - 22, `Verificados BofA: ${s.bofaCount} / ${s.enriched.length}`, 7.5, false, SLATE);
+        ln(M, y - 30, W - M, y - 30, NAVY, 1.8);
+        y -= 38;
+
+        const gap = 8, cardW = (CW - gap * 3) / 4, cardH = 38;
+        const kpis = [
+          { lbl: "TOTAL INGRESOS", val: fmtMoney(s.totIn), sub: `${s.inCount} depositos`, top: GREEN, vc: GREEN },
+          { lbl: "TOTAL EGRESOS", val: fmtMoney(-s.totOut), sub: `${s.outCount} salidas`, top: SLATE, vc: SLATE },
+          { lbl: "SALDO RICARDO", val: fmtMoney(s.ricBal), sub: `${ricPct.toFixed(1)}% del saldo`, top: NAVY, vc: NAVY },
+          { lbl: "SALDO LEANDRO", val: fmtMoney(s.leaBal), sub: `${leaPct.toFixed(1)}% del saldo`, top: GREEN, vc: GREEN }
+        ];
+        kpis.forEach((k, idx) => {
+          const cx = M + idx * (cardW + gap), cy = y - cardH;
+          rFill(cx, cy, cardW, cardH, [0.98,0.985,0.992]); rStrk(cx, cy, cardW, cardH, LIGHT, 0.5); rFill(cx, y - 2.5, cardW, 2.5, k.top);
+          text(cx + 7, y - 11, k.lbl, 6.8, true, SLATE); text(cx + 7, y - 24, k.val, 11.5, true, k.vc); text(cx + 7, y - 33, k.sub, 6.8, false, SLATE);
+        });
+        y -= (cardH + 7);
+
+        const propH = 33, py = y - propH;
+        rFill(M, py, CW, propH, NAVY_SOFT); rStrk(M, py, CW, propH, LIGHT, 0.5);
+        text(M + 8, y - 11, "SALDO TOTAL A FAVOR", 8, true, NAVY);
+        textR(W - M - 8, y - 11, `${fmtMoney(s.saldoTotal)} USD`, 10.5, true, NAVY);
+        const bx = M + 8, by = y - 21, bw = CW - 16, bh = 6.5;
+        rFill(bx, by, bw, bh, LIGHT); rFill(bx, by, bw * (ricPct / 100), bh, NAVY); rFill(bx + bw * (ricPct / 100), by, bw * (leaPct / 100), bh, GREEN);
+        text(M + 8, y - 29.5, `Ricardo: ${fmtMoney(s.ricBal)} (${ricPct.toFixed(1)}%)`, 7, true, NAVY);
+        textR(W - M - 8, y - 29.5, `Leandro: ${fmtMoney(s.leaBal)} (${leaPct.toFixed(1)}%)`, 7, true, GREEN);
+        y -= (propH + 8);
+      } else {
+        text(M, y - 10, `Estado de Cuenta y Comunicación Familiar (Página ${pIdx + 1})`, 9.5, true, NAVY);
+        y -= 18;
+      }
+
+      const thH = 14;
+      rFill(M, y - thH, CW, thH, NAVY);
+      text(colX[0], y - 10, "BofA", 7, true, WHITE); text(colX[1], y - 10, "Fecha", 7, true, WHITE);
+      text(colX[2], y - 10, "Titular", 7, true, WHITE); text(colX[3], y - 10, "Concepto", 7, true, WHITE);
+      textR(colX[4] + 54, y - 10, "Ingreso (+)", 7, true, WHITE); textR(colX[5] + 54, y - 10, "Egreso (-)", 7, true, WHITE);
+      textR(W - M - 4, y - 10, "Saldo Acum.", 7, true, WHITE);
+      y -= thH;
+
+      const rowH = (pIdx === 0 && chunks.length === 1) ? Math.min(11.6, Math.max(9.6, (y - M - 36) / Math.max(rows.length, 1))) : 10.6;
+      rows.forEach((m, rIdx) => {
+        const ry = y - rowH;
+        if (m.verificado_bofa) rFill(M, ry, CW, rowH, [0.94,0.99,0.96]);
+        else if (rIdx % 2 === 1) rFill(M, ry, CW, rowH, ZEBRA);
+        ln(M, ry, W - M, ry, [0.90,0.92,0.95], 0.35);
+
+        const bx = colX[0] + 5, by = ry + (rowH - 6) / 2;
+        rStrk(bx, by, 6, 6, SLATE, 0.5);
+        if (m.verificado_bofa) { ln(bx + 1.2, by + 3, bx + 2.6, by + 1.3, GREEN, 0.9); ln(bx + 2.6, by + 1.3, bx + 5.0, by + 4.8, GREEN, 0.9); }
+
+        const ty = ry + 2.8;
+        const cTxt = m.concepto.length > 38 ? m.concepto.slice(0, 36) + ".." : m.concepto;
+        text(colX[1], ty, fmtDateES(m.fecha), 6.9, false);
+        text(colX[2], ty, m.titular, 6.9, true, m.titular === "Ricardo" ? NAVY : GREEN);
+        text(colX[3], ty, cTxt, 6.9, false);
+        if (m.ingreso_cents > 0) textR(colX[4] + 54, ty, fmtMoney(m.ingreso_cents, true), 6.9, true, GREEN); else textR(colX[4] + 54, ty, "-", 6.9, false, SLATE);
+        if (m.egreso_cents > 0) textR(colX[5] + 54, ty, fmtMoney(-m.egreso_cents), 6.9, false, SLATE); else textR(colX[5] + 54, ty, "-", 6.9, false, SLATE);
+        textR(W - M - 4, ty, fmtMoney(m.saldoAcum), 6.9, true, NAVY);
+        y = ry;
+      });
+
+      if (pIdx === chunks.length - 1) {
+        const tfH = 14.5, tfy = y - tfH;
+        rFill(M, tfy, CW, tfH, NAVY_SOFT); ln(M, y, W - M, y, NAVY, 1.1);
+        text(M + 6, tfy + 4, `TOTALES GENERALES (${s.enriched.length} movimientos)`, 7.3, true, NAVY);
+        textR(colX[4] + 54, tfy + 4, fmtMoney(s.totIn), 7.3, true, GREEN);
+        textR(colX[5] + 54, tfy + 4, fmtMoney(-s.totOut), 7.3, true, SLATE);
+        textR(W - M - 4, tfy + 4, fmtMoney(s.saldoTotal), 7.5, true, NAVY);
+        ln(M, tfy - 7, W - M, tfy - 7, LIGHT, 0.4);
+        text(M, tfy - 16, "Nota: Documento abierto para revision conjunta y verificacion contra los movimientos registrados en Bank of America.", 6.8, false, SLATE);
+      }
+      pageStreams.push(ops.join("\n"));
+    });
+
+    const objects = [
+      "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+      `2 0 obj\n<< /Type /Pages /Kids [${pageStreams.map((_, i) => `${5 + i*2} 0 R`).join(" ")}] /Count ${pageStreams.length} >>\nendobj\n`,
+      "3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n",
+      "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n"
+    ];
+    pageStreams.forEach((st, idx) => {
+      const p = 5 + idx * 2;
+      objects.push(`${p} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${p+1} 0 R >>\nendobj\n`);
+      objects.push(`${p+1} 0 obj\n<< /Length ${st.length} >>\nstream\n${st}\nendstream\nendobj\n`);
+    });
+
+    let pdf = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
+    const offsets = [0];
+    for (const o of objects) { offsets.push(pdf.length); pdf += o; }
+    const xref = pdf.length;
+    pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i < offsets.length; i++) pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+    pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+
+    const bytes = new Uint8Array(pdf.length);
+    for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xFF;
+    const fname = scopeTitular ? `Estado_Cuenta_Familiar_${scopeTitular}.pdf` : `Estado_Cuenta_y_Comunicacion_Familiar_${activeGlobalLevel}.pdf`;
+    triggerDownload(new Blob([bytes], { type: "application/pdf" }), fname);
+    closeModal("modalPdf");
+    showToast("✓ PDF descargado: " + fname);
+  }
+
+  // ==================== EXPORTACIÓN SHEETS Y PAQUETE MIGRACIÓN GOOGLE ====================
+  function buildSheetRows(sep) {
+    const movs = getMovementsForLevel(activeGlobalLevel);
+    const q = v => { const s = String(v ?? ""); return (s.includes(sep)||s.includes('"')||s.includes("\n")) ? '"' + s.replace(/"/g,'""') + '"' : s; };
+    const lastR = 9 + movs.length + 15;
+    const lines = [
+      [`Estado de Cuenta y Comunicación Familiar (${activeGlobalLevel.toUpperCase()})`].join(sep),
+      ["Resumen", "Monto USD"].join(sep),
+      ["Total Ingresos", `=SUM(E10:E${lastR})`].join(sep),
+      ["Total Egresos", `=-SUM(F10:F${lastR})`].join(sep),
+      ["Saldo Ricardo", `=SUMIF(C10:C${lastR},"Ricardo",E10:E${lastR})-SUMIF(C10:C${lastR},"Ricardo",F10:F${lastR})`].join(sep),
+      ["Saldo Leandro", `=SUMIF(C10:C${lastR},"Leandro",E10:E${lastR})-SUMIF(C10:C${lastR},"Leandro",F10:F${lastR})`].join(sep),
+      ["SALDO TOTAL A FAVOR", "=B3+B4"].join(sep),
+      "",
+      ["BofA", "Fecha", "Titular", "Concepto", "Ingreso (+)", "Egreso (-)", "Saldo Acumulado", "Monto Bs", "Tasa Bs", "Banco Bs", "Ref Bs"].join(sep)
+    ];
+    movs.forEach((m, idx) => {
+      const r = 10 + idx;
+      lines.push([
+        m.verificado_bofa ? "SI" : "NO", fmtDateES(m.fecha), m.titular, q(m.concepto),
+        m.ingreso_cents > 0 ? (m.ingreso_cents/100).toFixed(2) : "",
+        m.egreso_cents > 0 ? (m.egreso_cents/100).toFixed(2) : "",
+        idx === 0 ? `=E${r}-F${r}` : `=G${r-1}+E${r}-F${r}`,
+        m.monto_bs || "", m.tasa_bs || "", q(m.banco_destino || ""), q(m.referencia_bs || "")
+      ].join(sep));
+    });
+    for (let i = 0; i < 15; i++) {
+      const r = 10 + movs.length + i;
+      lines.push(["","","","","","",`=IF(AND(E${r}="",F${r}=""),"",G${r-1}+E${r}-F${r})`,"","","",""].join(sep));
+    }
+    return lines.join("\r\n");
+  }
+
+  async function exportGoogleMigrationPackage() {
+    const prog = document.getElementById("backupProgress");
+    prog.textContent = "Empaquetando tablas y descargando comprobantes...";
+    const attachmentsWithFiles = [];
+    for (let i = 0; i < data.attachments.length; i++) {
+      const att = data.attachments[i];
+      prog.textContent = `Empaquetando comprobante ${i + 1} de ${data.attachments.length}...`;
+      let base64Data = null;
+      try {
+        const url = await getSignedUrl(att.storage_path);
+        const resp = await fetch(url);
+        const blob = await resp.blob();
+        base64Data = await new Promise(res => {
+          const fr = new FileReader();
+          fr.onloadend = () => res(fr.result);
+          fr.readAsDataURL(blob);
+        });
+      } catch {}
+      attachmentsWithFiles.push({ ...att, data_url: base64Data });
+    }
+    const pkg = {
+      format: "ESTADO_CUENTA_GOOGLE_MIGRATION_V1",
+      exported_at: new Date().toISOString(),
+      exported_by: currentProfile.display_name,
+      profiles: data.profiles.map(({ id, email, display_name, member_key, role, is_active }) => ({ id, email, display_name, member_key, role, is_active })),
+      movements: data.movements,
+      movement_approvals: data.approvals,
+      shared_orders: data.orders,
+      shared_order_items: data.orderItems,
+      audit_log: data.auditLog,
+      attachments: attachmentsWithFiles
+    };
+    triggerDownload(new Blob([JSON.stringify(pkg, null, 2)], { type: "application/json" }), "Paquete_Migracion_Google_y_Respaldo.json");
+    prog.textContent = "✓ Paquete completo descargado.";
+    await writeAudit("import", "Respaldo / Paquete Google exportado", `${data.movements.length} movimientos, ${attachmentsWithFiles.length} archivos y ${data.auditLog.length} registros de auditoría.`);
+    showToast("✓ Paquete de respaldo y migración a Google descargado");
+  }
+
+  // ==================== CONFIG UI ====================
+  function openConfigUI() {
+    document.getElementById("loginForm").classList.add("hidden");
+    document.getElementById("configPanel").classList.remove("hidden");
+    document.getElementById("cfgProvider").value = config.provider || "supabase";
+    document.getElementById("cfgSbUrl").value = config.supabaseUrl || "";
+    document.getElementById("cfgSbKey").value = config.supabaseAnonKey || "";
+    document.getElementById("cfgGoogleUrl").value = config.googleWebAppUrl || "";
+    toggleCfgFields();
+  }
+  function closeConfigUI() {
+    document.getElementById("configPanel").classList.add("hidden");
+    document.getElementById("loginForm").classList.remove("hidden");
+  }
+  function toggleCfgFields() {
+    const isG = document.getElementById("cfgProvider").value === "google";
+    document.getElementById("cfgSupabaseFields").classList.toggle("hidden", isG);
+    document.getElementById("cfgGoogleFields").classList.toggle("hidden", !isG);
+  }
+
+  // ==================== EVENTOS ====================
+  function bindEvents() {
+    window.addEventListener("online", () => { updateOfflineBanner(); flushOfflineQueue(); });
+    window.addEventListener("offline", updateOfflineBanner);
+
+    document.getElementById("cfgProvider").addEventListener("change", toggleCfgFields);
+    document.getElementById("btnOpenConfig").addEventListener("click", openConfigUI);
+    document.getElementById("btnCancelConfig").addEventListener("click", closeConfigUI);
+    document.getElementById("btnSaveConfig").addEventListener("click", () => {
+      const provider = document.getElementById("cfgProvider").value;
+      const supabaseUrl = document.getElementById("cfgSbUrl").value.trim();
+      const supabaseAnonKey = document.getElementById("cfgSbKey").value.trim();
+      const googleWebAppUrl = document.getElementById("cfgGoogleUrl").value.trim();
+      if (provider === "supabase" && (!supabaseUrl || !supabaseAnonKey)) {
+        setAuthMsg("Completa el Project URL y la Anon/Publishable Key de Supabase.", "");
+        return;
+      }
+      saveConfig({ provider, supabaseUrl, supabaseAnonKey, googleWebAppUrl });
+      setAuthMsg("✓ Conexión guardada. Ahora inicia sesión.", "ok");
+      closeConfigUI();
+      initSupabaseClient();
+    });
+
+    // Login
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setAuthMsg("", "");
+      if (!isConfigured()) { openConfigUI(); return; }
+      if (!sb && !initSupabaseClient()) { setAuthMsg("Error iniciando cliente Supabase.", ""); return; }
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const btn = document.getElementById("btnLoginSubmit");
+      btn.disabled = true; btn.textContent = "Verificando...";
+      try {
+        const { data: res, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        currentUser = res.user;
+        document.getElementById("loginPassword").value = "";
+        await evaluateProfileAndEnter();
+      } catch (err) {
+        setAuthMsg("Credenciales incorrectas o sin conexión (" + (err.message || "error") + ").", "");
+      } finally {
+        btn.disabled = false; btn.textContent = "Iniciar sesión";
+      }
+    });
+
+    // Recuperar contraseña
+    document.getElementById("btnForgotPwd").addEventListener("click", async () => {
+      const email = document.getElementById("loginEmail").value.trim();
+      if (!email) { setAuthMsg("Escribe primero tu correo electrónico arriba y luego pulsa Recuperar clave.", "info"); return; }
+      if (!sb) initSupabaseClient();
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
+      if (error) setAuthMsg("Error enviando recuperación: " + error.message, "");
+      else setAuthMsg("✓ Se envió un enlace de recuperación a " + email, "ok");
+    });
+
+    // Botones de Receso y Logout
+    const doLogout = async () => {
+      localStorage.removeItem(CACHE_KEY);
+      if (sb) await sb.auth.signOut();
+      currentUser = null; currentProfile = null;
+      showView("auth");
+      setAuthMsg("Sesión cerrada correctamente.", "info");
+    };
+    document.getElementById("btnLogout").addEventListener("click", doLogout);
+    document.getElementById("btnRecessLogout").addEventListener("click", doLogout);
+    document.getElementById("btnRecessRefresh").addEventListener("click", evaluateProfileAndEnter);
+
+    // Barra superior
+    document.getElementById("btnSyncNow").addEventListener("click", async () => {
+      await flushOfflineQueue();
+      await syncAllData(true);
+    });
+    document.getElementById("btnFlushQueue").addEventListener("click", flushOfflineQueue);
+
+    document.getElementById("btnToggleUiMode").addEventListener("click", async () => {
+      const next = document.body.classList.contains("ui-simple") ? "completo" : "simple";
+      applyUiMode(next);
+      if (sb && currentProfile && navigator.onLine) {
+        await sb.from("profiles").update({ ui_mode: next }).eq("id", currentProfile.id);
+      }
+      showToast(next === "simple" ? "Modo Vista Simple activado" : "Modo Vista Completa activado");
+    });
+
+    // Pestañas
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Selector 3 niveles globales
+    document.querySelectorAll(".level-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".level-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeGlobalLevel = btn.dataset.level;
+        renderGlobalTab();
+      });
+    });
+
+    // Filtros titular y búsqueda
+    document.querySelectorAll(".filter-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTitularFilter = btn.dataset.filter;
+        renderGlobalTab();
+      });
+    });
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderGlobalTab();
+    });
+
+    // Saldo BofA de referencia
+    let bofaTimer = null;
+    document.getElementById("bofaSaldoInput").addEventListener("input", (e) => {
+      data.bofaSaldo = e.target.value;
+      updateBofaDiff(computeSummary(getMovementsForLevel(activeGlobalLevel)).saldoTotal);
+      clearTimeout(bofaTimer);
+      bofaTimer = setTimeout(async () => {
+        if (sb && navigator.onLine) {
+          await sb.from("app_settings").upsert({
+            key: "bofa_reference",
+            value: { saldo_bofa: data.bofaSaldo, corte: new Date().toISOString().slice(0, 10) },
+            updated_by: currentProfile.id
+          });
+        }
+      }, 900);
+    });
+
+    // Cerrar modales
+    document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeModal(b.dataset.close)));
+    document.querySelectorAll(".modal-backdrop").forEach(bg => bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.remove("open"); }));
+
+    // Abrir modales
+    document.getElementById("btnOpenPdfModal").addEventListener("click", () => openModal("modalPdf"));
+    document.getElementById("btnPdfGeneral").addEventListener("click", () => generateNativePDF(null));
+    document.getElementById("btnPdfRicardo").addEventListener("click", () => generateNativePDF("Ricardo"));
+    document.getElementById("btnPdfLeandro").addEventListener("click", () => generateNativePDF("Leandro"));
+
+    document.getElementById("btnOpenOrders").addEventListener("click", () => { renderOrdersModal(); openModal("modalOrders"); });
+    document.getElementById("orderSelect").addEventListener("change", renderSelectedOrderDetail);
+    document.getElementById("btnToggleNewOrder").addEventListener("click", () => document.getElementById("newOrderForm").classList.toggle("hidden"));
+    document.getElementById("btnCancelNewOrder").addEventListener("click", () => document.getElementById("newOrderForm").classList.add("hidden"));
+
+    document.getElementById("newOrderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!navigator.onLine) { showToast("⚠ Requiere internet."); return; }
+      const oid = "ord-" + Date.now().toString(36);
+      const { error } = await sb.from("shared_orders").insert({
+        id: oid,
+        title: document.getElementById("noTitle").value.trim(),
+        order_date: document.getElementById("noDate").value,
+        assigned_to: document.getElementById("noAssigned").value,
+        covered_by_papa_cents: Math.round((parseFloat(document.getElementById("noPapa").value) || 0) * 100),
+        shipping_cents: Math.round((parseFloat(document.getElementById("noShip").value) || 0) * 100),
+        created_by: currentProfile.id
+      });
+      if (error) { showToast("⚠ " + error.message); return; }
+      await writeAudit("create", "Pedido compartido creado", document.getElementById("noTitle").value.trim());
+      document.getElementById("newOrderForm").reset();
+      document.getElementById("newOrderForm").classList.add("hidden");
+      await syncAllData(false);
+      renderOrdersModal();
+      showToast("✓ Pedido compartido creado");
+    });
+
+    document.getElementById("addOrderItemForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const oid = document.getElementById("orderSelect").value;
+      if (!oid || !navigator.onLine) return;
+      const cents = Math.round(parseFloat(document.getElementById("oiAmt").value) * 100);
+      const { error } = await sb.from("shared_order_items").insert({
+        order_id: oid,
+        item_date: document.getElementById("oiDate").value,
+        articulo: document.getElementById("oiName").value.trim(),
+        monto_cents: cents
+      });
+      if (error) { showToast("⚠ " + error.message); return; }
+      document.getElementById("oiName").value = "";
+      document.getElementById("oiAmt").value = "";
+      await syncAllData(false);
+      renderSelectedOrderDetail();
+      showToast("✓ Artículo agregado");
+    });
+
+    document.getElementById("orderDetailBox").addEventListener("click", async (e) => {
+      const id = e.target.closest("[data-del-oi]")?.dataset.delOi;
+      if (!id || !navigator.onLine) return;
+      await sb.from("shared_order_items").delete().eq("id", id);
+      await syncAllData(false);
+      renderSelectedOrderDetail();
+    });
+
+    // Conciliador CSV BofA
+    document.getElementById("btnOpenBofaCsv").addEventListener("click", () => openModal("modalBofaCsv"));
+    document.getElementById("btnPickBofaCsv").addEventListener("click", () => {
+      document.getElementById("hiddenBofaCsvInput").value = "";
+      document.getElementById("hiddenBofaCsvInput").click();
+    });
+    document.getElementById("hiddenBofaCsvInput").addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const fr = new FileReader();
+      fr.onload = (ev) => parseBofaCsvAndMatch(ev.target.result);
+      fr.readAsText(f, "UTF-8");
+    });
+    document.getElementById("btnApplyBofaMatches").addEventListener("click", async () => {
+      if (!matchedBofaMovIds.length || !navigator.onLine) return;
+      await sb.from("movements").update({ verificado_bofa: true }).in("id", matchedBofaMovIds);
+      await writeAudit("edit", "Conciliación CSV BofA", `Marcados ${matchedBofaMovIds.length} movimientos como verificados contra extracto BofA.`);
+      closeModal("modalBofaCsv");
+      await syncAllData(true);
+    });
+
+    // Respaldo y migración a Google
+    document.getElementById("btnOpenBackup").addEventListener("click", () => {
+      document.getElementById("backupProgress").textContent = "";
+      openModal("modalBackup");
+    });
+    document.getElementById("btnExportSheetsCsv").addEventListener("click", () => {
+      triggerDownload(new Blob(["\uFEFF" + buildSheetRows(",")], { type: "text/csv;charset=utf-8" }), "estado_cuenta_comunicacion_familiar.csv");
+      showToast("✓ CSV con fórmulas descargado");
+    });
+    document.getElementById("btnCopySheetsTsv").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(buildSheetRows("\t"));
+      showToast("✓ Copiado. Pega en celda A1 de Google Sheets.");
+    });
+    document.getElementById("btnExportGooglePack").addEventListener("click", exportGoogleMigrationPackage);
+    document.getElementById("btnSwitchBackend").addEventListener("click", () => {
+      closeModal("modalBackup");
+      showView("auth");
+      openConfigUI();
+    });
+
+    // Alta de movimiento (Global o Borrador Privado)
+    const openNewMov = (visibility) => {
+      document.getElementById("modalMovTitle").textContent = visibility === "privado" ? "Nuevo Borrador Privado" : "Nuevo Movimiento";
+      document.getElementById("movId").value = "";
+      document.getElementById("movFecha").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("movTitular").value = currentProfile.member_key === "leandro" ? "Leandro" : "Ricardo";
+      document.getElementById("movConcepto").value = "";
+      document.getElementById("movTipo").value = "ingreso";
+      document.getElementById("movMonto").value = "";
+      document.getElementById("movCategoria").value = "ingreso_laboral";
+      document.getElementById("movVisibility").value = visibility;
+      document.getElementById("movMontoBs").value = "";
+      document.getElementById("movTasaBs").value = "";
+      document.getElementById("movBancoBs").value = "";
+      document.getElementById("movRefBs").value = "";
+      document.getElementById("bsDetailsBox").open = false;
+      openModal("modalMov");
+    };
+    document.getElementById("btnAddMov").addEventListener("click", () => openNewMov("global"));
+    document.getElementById("btnAddPrivateDraft").addEventListener("click", () => openNewMov("privado"));
+
+    document.getElementById("movForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("movId").value;
+      const cents = Math.round(parseFloat(document.getElementById("movMonto").value) * 100);
+      const tipo = document.getElementById("movTipo").value;
+      const payload = {
+        fecha: document.getElementById("movFecha").value,
+        titular: document.getElementById("movTitular").value,
+        concepto: document.getElementById("movConcepto").value.trim(),
+        categoria: document.getElementById("movCategoria").value,
+        ingreso_cents: tipo === "ingreso" ? cents : 0,
+        egreso_cents: tipo === "egreso" ? cents : 0,
+        visibility: document.getElementById("movVisibility").value,
+        monto_bs: document.getElementById("movMontoBs").value ? parseFloat(document.getElementById("movMontoBs").value) : null,
+        tasa_bs: document.getElementById("movTasaBs").value ? parseFloat(document.getElementById("movTasaBs").value) : null,
+        banco_destino: document.getElementById("movBancoBs").value.trim() || null,
+        referencia_bs: document.getElementById("movRefBs").value.trim() || null
+      };
+      const amtStr = payload.ingreso_cents > 0 ? fmtMoney(payload.ingreso_cents, true) : fmtMoney(-payload.egreso_cents);
+
+      if (!id) {
+        const insertObj = { ...payload, created_by: currentProfile.id, created_by_name: currentProfile.display_name };
+        if (!navigator.onLine) {
+          pushOfflineOp({ kind: "insert_movement", payload: insertObj, logDetail: `${fmtDateES(payload.fecha)} | ${payload.titular} | ${payload.concepto} | ${amtStr}` });
+          closeModal("modalMov");
+          showToast("Guardado en cola offline. Se subirá al volver internet.");
+          return;
+        }
+        const { data: created, error } = await sb.from("movements").insert(insertObj).select().single();
+        if (error) { showToast("⚠ " + error.message); return; }
+        // Auto-aprobar con la firma del autor si es global
+        if (created && created.visibility === "global") {
+          await sb.from("movement_approvals").upsert({
+            movement_id: created.id,
+            user_id: currentProfile.id,
+            member_key: currentProfile.member_key,
+            decision: "aprobado"
+          }, { onConflict: "movement_id,user_id" });
+        }
+        await writeAudit("create", payload.visibility === "privado" ? "Borrador privado creado" : "Movimiento agregado", `${fmtDateES(payload.fecha)} | ${payload.titular} | ${payload.concepto} | ${amtStr}`);
+      } else {
+        if (!navigator.onLine) { showToast("⚠ Conéctate a internet para editar movimientos existentes."); return; }
+        const { error } = await sb.from("movements").update(payload).eq("id", id);
+        if (error) { showToast("⚠ " + error.message); return; }
+        await writeAudit("edit", "Movimiento editado", `${fmtDateES(payload.fecha)} | ${payload.titular} | ${payload.concepto} | ${amtStr}`);
+      }
+      closeModal("modalMov");
+      await syncAllData(false);
+      showToast("✓ Movimiento guardado");
+    });
+
+    // Delegación global de acciones en tabla y perfil personal
+    const handleMovAction = async (e) => {
+      const bofaId = e.target.dataset.bofa;
+      if (bofaId) {
+        if (!navigator.onLine) { showToast("⚠ Requiere internet."); e.target.checked = !e.target.checked; return; }
+        const m = data.movements.find(x => x.id === bofaId);
+        const val = e.target.checked;
+        await sb.from("movements").update({ verificado_bofa: val }).eq("id", bofaId);
+        await writeAudit("edit", val ? "Verificado en BofA" : "Desmarcado de BofA", `${fmtDateES(m.fecha)} | ${m.titular} | ${m.concepto}`);
+        await syncAllData(false);
+        return;
+      }
+
+      const approveId = e.target.closest("[data-approve]")?.dataset.approve;
+      if (approveId) {
+        const m = data.movements.find(x => x.id === approveId);
+        const payload = { movement_id: approveId, user_id: currentProfile.id, member_key: currentProfile.member_key, decision: "aprobado", comment: null };
+        if (!navigator.onLine) {
+          pushOfflineOp({ kind: "upsert_approval", payload, logDetail: `${fmtDateES(m.fecha)} | ${m.titular} | ${m.concepto}` });
+          showToast("Firma guardada en cola offline.");
+          return;
+        }
+        await sb.from("movement_approvals").upsert(payload, { onConflict: "movement_id,user_id" });
+        await writeAudit("approve", "Movimiento confirmado", `${fmtDateES(m.fecha)} | ${m.titular} | ${m.concepto}`);
+        await syncAllData(false);
+        showToast("✓ Confirmación registrada");
+        return;
+      }
+
+      const observeId = e.target.closest("[data-observe]")?.dataset.observe;
+      if (observeId) {
+        if (!navigator.onLine) { showToast("⚠ Requiere internet."); return; }
+        const note = window.prompt("Escribe brevemente el motivo de tu observación:");
+        if (!note || !note.trim()) return;
+        const m = data.movements.find(x => x.id === observeId);
+        await sb.from("movement_approvals").upsert({
+          movement_id: observeId, user_id: currentProfile.id, member_key: currentProfile.member_key, decision: "observado", comment: note.trim()
+        }, { onConflict: "movement_id,user_id" });
+        await writeAudit("approve", "Movimiento observado", `${fmtDateES(m.fecha)} | ${m.concepto} — Motivo: ${note.trim()}`);
+        await syncAllData(false);
+        showToast("Observación registrada");
+        return;
+      }
+
+      const pubId = e.target.closest("[data-publish]")?.dataset.publish;
+      if (pubId) {
+        if (!navigator.onLine) { showToast("⚠ Requiere internet."); return; }
+        const m = data.movements.find(x => x.id === pubId);
+        await sb.from("movements").update({ visibility: "global" }).eq("id", pubId);
+        await sb.from("movement_approvals").upsert({
+          movement_id: pubId, user_id: currentProfile.id, member_key: currentProfile.member_key, decision: "aprobado"
+        }, { onConflict: "movement_id,user_id" });
+        await writeAudit("edit", "Borrador publicado a Global", `${fmtDateES(m.fecha)} | ${m.titular} | ${m.concepto}`);
+        await syncAllData(false);
+        showToast("✓ Publicado en el Estado Global");
+        return;
+      }
+
+      const proofId = e.target.closest("[data-proofs]")?.dataset.proofs;
+      if (proofId) { openProofsModal(proofId); return; }
+
+      const editId = e.target.closest("[data-edit]")?.dataset.edit;
+      if (editId) {
+        const m = data.movements.find(x => x.id === editId);
+        if (!m) return;
+        document.getElementById("modalMovTitle").textContent = "Editar Movimiento";
+        document.getElementById("movId").value = m.id;
+        document.getElementById("movFecha").value = String(m.fecha).slice(0, 10);
+        document.getElementById("movTitular").value = m.titular;
+        document.getElementById("movConcepto").value = m.concepto;
+        document.getElementById("movTipo").value = m.ingreso_cents > 0 ? "ingreso" : "egreso";
+        document.getElementById("movMonto").value = ((m.ingreso_cents > 0 ? m.ingreso_cents : m.egreso_cents) / 100).toFixed(2);
+        document.getElementById("movCategoria").value = m.categoria || "otro";
+        document.getElementById("movVisibility").value = m.visibility || "global";
+        document.getElementById("movMontoBs").value = m.monto_bs || "";
+        document.getElementById("movTasaBs").value = m.tasa_bs || "";
+        document.getElementById("movBancoBs").value = m.banco_destino || "";
+        document.getElementById("movRefBs").value = m.referencia_bs || "";
+        document.getElementById("bsDetailsBox").open = Boolean(m.monto_bs || m.referencia_bs);
+        openModal("modalMov");
+        return;
+      }
+
+      const delId = e.target.closest("[data-del]")?.dataset.del;
+      if (delId) {
+        const m = data.movements.find(x => x.id === delId);
+        if (!m) return;
+        askConfirm("Eliminar movimiento", `¿Eliminar ${fmtDateES(m.fecha)} (${m.titular} — ${m.concepto})? Esta acción quedará registrada en el historial inmutable.`, async () => {
+          await sb.from("movements").delete().eq("id", delId);
+          await writeAudit("delete", "Movimiento eliminado", `${fmtDateES(m.fecha)} | ${m.titular} | ${m.concepto}`);
+          await syncAllData(false);
+          showToast("Movimiento eliminado");
+        });
+      }
+    };
+    document.getElementById("ledgerBody").addEventListener("click", handleMovAction);
+    document.getElementById("panel-personal").addEventListener("click", handleMovAction);
+
+    // Notas privadas
+    document.getElementById("btnAddNote").addEventListener("click", () => {
+      document.getElementById("noteId").value = "";
+      document.getElementById("noteTitle").value = "";
+      document.getElementById("noteContent").value = "";
+      openModal("modalNote");
+    });
+    document.getElementById("noteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!navigator.onLine) { showToast("⚠ Requiere internet."); return; }
+      const id = document.getElementById("noteId").value;
+      const obj = { title: document.getElementById("noteTitle").value.trim(), content: document.getElementById("noteContent").value.trim(), updated_at: new Date().toISOString() };
+      if (!id) await sb.from("personal_notes").insert({ ...obj, user_id: currentProfile.id });
+      else await sb.from("personal_notes").update(obj).eq("id", id);
+      closeModal("modalNote");
+      await syncAllData(false);
+      showToast("✓ Nota privada guardada");
+    });
+    document.getElementById("personalNotesList").addEventListener("click", async (e) => {
+      const eid = e.target.closest("[data-edit-note]")?.dataset.editNote;
+      if (eid) {
+        const n = data.notes.find(x => x.id === eid);
+        if (!n) return;
+        document.getElementById("noteId").value = n.id;
+        document.getElementById("noteTitle").value = n.title;
+        document.getElementById("noteContent").value = n.content;
+        openModal("modalNote");
+        return;
+      }
+      const did = e.target.closest("[data-del-note]")?.dataset.delNote;
+      if (did && navigator.onLine) {
+        await sb.from("personal_notes").delete().eq("id", did);
+        await syncAllData(false);
+      }
+    });
+
+    // Cambiar mi contraseña
+    document.getElementById("btnOpenChangePwd").addEventListener("click", () => {
+      document.getElementById("pwdForm").reset();
+      openModal("modalPwd");
+    });
+    document.getElementById("pwdForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const p1 = document.getElementById("newPwd1").value;
+      const p2 = document.getElementById("newPwd2").value;
+      if (p1 !== p2) { showToast("⚠ Las contraseñas no coinciden."); return; }
+      const { error } = await sb.auth.updateUser({ password: p1 });
+      if (error) showToast("⚠ " + error.message);
+      else { closeModal("modalPwd"); showToast("✓ Contraseña actualizada"); }
+    });
+
+    // Subir / ver / eliminar comprobantes
+    document.getElementById("btnUploadForMov").addEventListener("click", () => {
+      document.getElementById("hiddenProofInput").value = "";
+      document.getElementById("hiddenProofInput").dataset.mode = "modal";
+      document.getElementById("hiddenProofInput").click();
+    });
+    document.getElementById("btnQuickUploadProof").addEventListener("click", () => {
+      const selId = document.getElementById("proofQuickMovSelect").value;
+      if (!selId) return;
+      currentProofMovId = selId;
+      document.getElementById("hiddenProofInput").value = "";
+      document.getElementById("hiddenProofInput").dataset.mode = "quick";
+      document.getElementById("hiddenProofInput").click();
+    });
+    document.getElementById("hiddenProofInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      const note = e.target.dataset.mode === "modal" ? document.getElementById("proofNoteInput").value.trim() : "";
+      document.getElementById("proofNoteInput").value = "";
+      await uploadAttachments(files, currentProofMovId, note);
+    });
+
+    const handleAttAction = (e) => {
+      const openEl = e.target.closest("[data-open-att]");
+      if (openEl) {
+        const url = openEl.dataset.url;
+        if (openEl.dataset.pdf === "1") { window.open(url, "_blank", "noopener"); return; }
+        const att = data.attachments.find(a => a.id === openEl.dataset.openAtt);
+        document.getElementById("lightboxTitle").textContent = (att && (att.note || att.file_name)) || "Comprobante";
+        document.getElementById("lightboxImg").src = url;
+        document.getElementById("lightboxCaption").textContent = att ? `Subido por ${att.uploaded_by_name} · ${fmtDateTimeES(att.created_at)}` : "";
+        document.getElementById("lightboxDownload").href = url;
+        openModal("modalLightbox");
+        return;
+      }
+      const delId = e.target.closest("[data-del-att]")?.dataset.delAtt;
+      if (delId) {
+        const att = data.attachments.find(a => a.id === delId);
+        if (!att) return;
+        askConfirm("Eliminar comprobante", `¿Eliminar "${att.file_name}" de la nube?`, async () => {
+          await sb.storage.from("comprobantes").remove([att.storage_path]);
+          await sb.from("movement_attachments").delete().eq("id", delId);
+          await writeAudit("proof", "Comprobante eliminado", att.file_name);
+          await syncAllData(false);
+          if (document.getElementById("modalProofs").classList.contains("open")) openProofsModal(att.movement_id);
+          showToast("Comprobante eliminado");
+        });
+      }
+    };
+    document.getElementById("modalProofsList").addEventListener("click", handleAttAction);
+    document.getElementById("proofsGalleryContainer").addEventListener("click", handleAttAction);
+
+    // Historial
+    document.getElementById("logFilterType").addEventListener("change", renderLogTab);
+    document.getElementById("btnExportLogCsv").addEventListener("click", () => {
+      const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const rows = [["Fecha/Hora","Usuario","Tipo","Accion","Detalle"].join(",")];
+      data.auditLog.forEach(l => rows.push([q(fmtDateTimeES(l.created_at)), q(l.actor_name), q(l.action_type), q(l.action_title), q(l.detail)].join(",")));
+      triggerDownload(new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" }), "historial_estado_cuenta_familiar.csv");
+    });
+
+    // Panel de Administrador (Modo Receso y revocación individual)
+    document.getElementById("btnEnableRecess").addEventListener("click", () => {
+      const note = document.getElementById("adminRecessNote").value.trim();
+      askConfirm("Activar Modo Receso", "Todos los demás usuarios quedarán en pausa hasta que abras la próxima jornada. Tú seguirás entrando con normalidad.", async () => {
+        const { error } = await sb.rpc("admin_set_recess_mode", { p_enable_recess: true, p_note: note });
+        if (error) { showToast("⚠ " + error.message); return; }
+        await syncAllData(false);
+        showToast("⏸ Modo Receso activado");
+      });
+    });
+    document.getElementById("btnDisableRecess").addEventListener("click", () => {
+      const note = document.getElementById("adminRecessNote").value.trim();
+      askConfirm("Abrir Jornada de Cuentas", "Todos los usuarios registrados podrán ingresar y revisar/aprobar movimientos.", async () => {
+        const { error } = await sb.rpc("admin_set_recess_mode", { p_enable_recess: false, p_note: note });
+        if (error) { showToast("⚠ " + error.message); return; }
+        await syncAllData(false);
+        showToast("▶ Jornada de cuentas abierta");
+      });
+    });
+    document.getElementById("adminUsersBody").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-toggle-user]");
+      if (!btn) return;
+      const uid = btn.dataset.toggleUser;
+      const nextActive = btn.dataset.nextActive === "1";
+      const note = document.getElementById("adminRecessNote").value.trim();
+      const { error } = await sb.rpc("admin_set_user_access", { p_target_user_id: uid, p_active: nextActive, p_note: note });
+      if (error) { showToast("⚠ " + error.message); return; }
+      await syncAllData(false);
+      showToast(nextActive ? "✓ Acceso habilitado" : "⏸ Acceso revocado");
+    });
+
+    // Confirmación modal
+    document.getElementById("btnConfirmOk").addEventListener("click", async () => {
+      closeModal("modalConfirm");
+      if (confirmCallback) { const fn = confirmCallback; confirmCallback = null; await fn(); }
+    });
+  }
+
+  // Registrar Service Worker PWA
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  }
+
+  bindEvents();
+  loadUserSession();
+})();
+</script>
+</body>
+</html>
